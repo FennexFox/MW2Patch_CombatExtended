@@ -1,6 +1,6 @@
 # CE Armory plan
 
-[Issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3) covers 44 Combat Extended Armory weapons. This document is the plan. Batch 0 is recorded in [Foundation](02-foundation.md).
+[Issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3) covers 44 Combat Extended Armory weapons. All batches are finished and passed on 2026-12-26. This document keeps the plan as it was written. The results are in [Foundation](02-foundation.md), [Rifles and shotguns](03-rifles-shotguns.md), [Handguns and SMGs](04-handguns-smgs.md), [Native bipods](05-native-bipods.md), [Special weapons](06-special-weapons.md) and the [Final check](07-final-check.md).
 
 ## Summary
 

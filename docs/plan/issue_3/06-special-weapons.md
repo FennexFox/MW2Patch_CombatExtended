@@ -2,9 +2,9 @@
 
 Batch 4 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds workbench slots to the BAR, AT4, Carl Gustaf, LAS-40C and Kord. It also records why the hand mortar and the wall gun get none. No part, artwork or balance value was added.
 
-Everything here comes from the definitions, the decompiled assemblies, the static checks and a test program that runs the code outside the game. **Nothing was tested in the game.** See [In-game checks still needed](#in-game-checks-still-needed).
+All five weapons were tested in the game and passed. One small defect in the stack handling was found and fixed. See [In-game results](#in-game-results). The sections before that come from the definitions, the decompiled assemblies, the static checks and a test program that runs the code outside the game.
 
-Started 2026-12-26 22:09, static work finished 22:21 (UTC+9).
+Started 2026-12-26 22:09, static work finished 22:21, game tests from 22:51 to 23:19 (UTC+9).
 
 ## Slots
 
@@ -30,7 +30,7 @@ CE treats the slow rate of fire as a second barrel that shares the magazine (`on
 2. Apply the fitted parts' verb changes to the copy, in the order that MW2 uses.
 3. Give the copy to this one weapon.
 
-CE reads the weapon's own settings each time it switches modes, so it picks up the copy by itself. The plan expected an extra step after switching, and that was not needed. CE's tooltip and info card read the same settings, so they should show the changed values too.
+CE reads the weapon's own settings each time it switches modes, so it picks up the copy by itself. The plan expected an extra step after switching, and that was not needed. CE's tooltip and info card read the same settings, so they should show the changed values too. The game test did not read either of them.
 
 - **No accumulation.** Every copy starts from the definition. The definition is never changed.
 - **No parts, no copy.** Without a part that changes the verb, the weapon uses CE's own settings again.
@@ -70,7 +70,9 @@ The table sets `single_item`, which gives it the M72's solution: a stack limit o
 | Trade ship or trader caravan | The trader may still offer several as one item. On delivery, RimWorld places them one by one. |
 | Bought by a caravan on the world map | They stay one oversized item in the inventory until they are dropped or the save is loaded. CE takes one from it when a pawn equips a launcher. |
 
-The M72 passed the first two cases [in the game](../issue_8/01-dual-version.md#m72-stacks-and-ce-component-refresh). Other containers were not tested there. `Verb_ShootCEOneUse` destroys the whole equipped item, so firing from an oversized stack would lose the others. The equip paths that were read all take a single launcher, but the caravan case needs a test.
+The M72 passed the first two cases [in the game](../issue_8/01-dual-version.md#m72-stacks-and-ce-component-refresh). Other containers were not tested there. `Verb_ShootCEOneUse` destroys the whole equipped item, so firing from an oversized stack would lose the others. The equip paths that were read all take a single launcher, and the [game test](#at4-counts) confirmed it.
+
+A settlement also loads its unsold stock. RimWorld restores that list without its owner, so the component found nowhere to put the surplus, logged a warning and left the stack as it was. No launcher was lost. `TryStoreLauncher` in [CompM72StackCompatibility.cs](../../../MW2Patch_CombatExtended/CompM72StackCompatibility.cs) now puts them back into the same list. The M72 uses the same code, but only the AT4 was tested in a settlement.
 
 ## Carl Gustaf and LAS-40C
 
@@ -158,35 +160,80 @@ A small program outside the repository loaded the built DLL with the real RimWor
 
 It cannot prove firing, sounds, drawing, the workbench window or a real save file. The weapon definitions were written by hand with the real values. The stat system, item IDs and inventory updates were replaced or skipped.
 
-## In-game checks still needed
+## In-game results
 
-BAR:
+Tested on 2026-12-26 on RimWorld 1.7.5041 rev1065 with Combat Extended 17.8.0.0, ModularWeapons 2 and CE Armory, in a separate save folder and with a temporary test mod that is not part of the package. The final package has the SHA-256 `df1fbac74e6a6214652ae76e2f34f2e1fce0553268aa1ce4a0416132aa2a997a`. The first AT4 runs used the package from `badd3da`. After the stack fix they were repeated, and all results below come from the final package. KSG and SIG MCX were tested with all three add-ons. The [final check](07-final-check.md) covers the five weapons with the other add-ons.
 
-- [ ] Fit a sight, a suppressor and a grip. Range, warmup and sound match in both modes, and burst and rate of fire stay different.
-- [ ] Fit and remove parts in each mode, then switch several times. The values return to 59 and 1.1.
-- [ ] Open the workbench in each mode with a full, partial and empty magazine, and count the returned rounds.
-- [ ] Save and restart in slow mode with parts fitted, then fire, switch and reload.
-- [ ] KSG and SIG MCX: switch, fire and reload both barrels with parts fitted, because they share this code.
+**Every check passed after the fix.**
 
-AT4:
+| Check | Result |
+| --- | --- |
+| Startup | No errors from this patch |
+| Parts | Every part fits and comes off, and the values return. Placement was inspected in the workbench window, on the ground and in the hand |
+| BAR, both modes | Range, warmup and sound match the table above in both modes, for no part, single parts and combinations |
+| BAR, bursts | 5 rounds with an interval of 7 ticks in fast mode, 6 rounds with 12 ticks in slow mode, whichever parts are fitted |
+| BAR, recoil when firing | The same in both modes: 1.57 plain, 1.33 with a brake, 1.26 with a brake and grip |
+| BAR, fitting and removing | Done in each mode, followed by several switches. The mode stays, and the values return to 59 and 1.1 |
+| BAR, workbench | Empty, partial and full magazines in each mode return exactly the loaded rounds once. The weapon is in fast mode afterwards |
+| BAR, restart | Weapons saved in slow and in fast mode, with 7 and 20 rounds and with different parts, kept mode, parts and rounds. All fired, switched and reloaded |
+| Two BARs | Different parts on two weapons did not affect each other or a third one without parts |
+| KSG and SIG MCX | Both barrels switched, fired and reloaded with parts fitted. The workbench returned the rounds of each barrel once |
+| Kord bipod | Range, warmup, recoil and sway match the table above, closed and deployed, with and without a laser |
+| Kord side device | Lies along the barrel in all four directions, on the ground at several angles and in the workbench window |
+| Carl Gustaf | Both ammunition types reload and fire. A target at 7 cells is refused, and one at 8 is accepted, with and without a side device |
+| LAS-40C | Same projectile, sound and recoil with each side device. Damage was equal at 8, 25 and 45 cells: 15.14, 9.53 and 6.17. The beam looks the same |
+| Restart | All five kept their parts and ammunition, and the Kord its open bipod |
+| Hand mortar and wall gun | The workbench shows the usual "cannot be customized" message. Both reload and fire |
 
-- [ ] Load a save from before this change with stacks of 10 on the ground, in a pawn's inventory and in a caravan. Count the launchers.
-- [ ] Buy several from a trade ship and with a caravan on the world map. Equip and fire one, and count the rest.
-- [ ] Plain and fitted launchers stay apart, and firing uses up only the fired one.
+The first two shots of a BAR burst are 6 or 11 ticks apart instead of 7 or 12. The intervals are the same without this patch.
 
-Kord:
+### AT4 counts
 
-- [ ] Check the side device in the hand in all four directions, on the ground and in the workbench window.
-- [ ] The bipod works and gives the values above, with and without a laser.
+The launchers were counted on the map, in the hands, in inventories, on corpses, in caravans, in drop pods and with traders. **None was lost or duplicated in any case, and each shot used up exactly one.**
 
-Carl Gustaf and LAS-40C:
+| Case | Before | After |
+| --- | --- | --- |
+| Save from `a658c9a` with stacks of 10 on the ground, on a shelf and in a walled cell, in two pawns' and a pack animal's inventory, on a corpse, in a pawn's arms, in one hand and in a caravan | 115 | 115 single launchers after loading, after 600 ticks, and after saving and loading again |
+| Three fired from an inventory, two from the ground and one from the caravan, from that save. The test itself also deleted one | 115 | 108 |
+| Seven bought from a trade ship | 7 | 7 separate launchers from the drop pods |
+| Six bought from a visiting trader | 6 | 6 separate launchers |
+| Six bought by a caravan in a settlement | 6 | One item of six in the inventory. See the next table |
+| Five in an inventory and six in a caravan, both as one item, saved and restarted | 11 | 11 single launchers |
+| Seven unsold launchers in the settlement, saved and restarted | 7 | 7 single launchers, no warning. Four of them could be bought |
 
-- [ ] Carl Gustaf: reload and fire each ammunition type, and check the minimum range of 8.
-- [ ] LAS-40C: beam, damage at range and sound are the same with each side device.
+The oversized item from a settlement was used in every way that was found:
 
-All five, with CE Armory alone and with all add-ons:
+| Action | Result |
+| --- | --- |
+| Equip from the caravan's gear tab, put away and take again | One in the hand, five left |
+| Enter a map, then equip from the inventory tab, by the equip job or by CE's own weapon switch | One in the hand, five left |
+| Fire with the rest in the inventory | One used. CE equips the next one by itself, until all six are fired |
+| Drop it, drop everything on entering a map, or let the carrier die and be stripped | Six separate launchers on the ground |
+| Unload by the carrier, or by a colonist from a pack animal | Six separate launchers in the storage zone. One trip carries all six |
+| Pick up from the ground and fire | One used, five left |
+| Move to another carrier, or sell two back | The counts add up |
 
-- [ ] The game starts without errors from this patch.
-- [ ] Fit and remove every part, and check its placement and the icon size.
-- [ ] Parts and ammunition survive a restart.
-- [ ] The hand mortar and wall gun show the usual "cannot be customized" message.
+A pawn with CE's default loadout unloads nothing on its own. This is how CE works, and it also applies to other items.
+
+Plain and fitted launchers stayed separate when dropped, hauled and carried. Firing used up only the one in the hand.
+
+### Failures and causes
+
+One failure came from the mod:
+
+- **Settlement stock:** after a restart, the log said that the launchers in a loaded stack could not be separated. The save showed that this was the unsold stock of a settlement. The cause and the fix are described [above](#at4).
+
+The others came from the test:
+
+- **Trade ship:** the first count included three launchers that were still on the ship.
+- **Unloading:** the test pawn had the default loadout, so CE left everything in its inventory. For the pack animal, the test itself kept interrupting the colonist's work.
+- **BAR burst:** the test expected the same interval for every shot. The BAR without this patch also starts with a shorter one.
+- **BAR parts:** one combination used an angled grip that the BAR does not accept.
+- **LAS-40C projectile:** the test looked for projectiles after each tick, when the beam was already gone. It now records them when they are fired.
+
+### Not tested
+
+- Oversized AT4 items in transport pods or shuttles, and launchers carried by other factions' caravans.
+- M72 stacks in a settlement's stock.
+- Sounds were identified by name. Nobody listened to them.
+- Every pair of parts, long play, other mods and multiplayer.
