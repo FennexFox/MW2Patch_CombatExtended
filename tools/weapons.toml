@@ -43,9 +43,9 @@ def = "CE_Gun_AKMGL"
 folder = "CEAttachments/Patches/Weapons"
 texture = "Things/Weapons/AKM_GL"
 type = "long"
-note = "The CE GP-25 already occupies the underbarrel function."
+note = "The CE GP-25 already occupies the underbarrel function and leaves no room for a bayonet."
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.041] }
-muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
+muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.45, 0.0] }
 side = { at = [0.18, -0.012] }
 
 [[weapon]]
@@ -82,9 +82,9 @@ folder = "CEAttachments/Patches/Weapons"
 texture = "Things/Weapons/M16A4_GL"
 draw_size = 1.16
 type = "long"
-note = "The native M203 remains the only underbarrel weapon."
+note = "The native M203 remains the only underbarrel weapon and leaves no room for a bayonet."
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.051] }
-muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
+muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.45, 0.0] }
 side = { at = [0.18, -0.008] }
 
 [[weapon]]

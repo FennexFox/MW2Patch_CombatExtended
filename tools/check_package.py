@@ -16,6 +16,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
 CORE_PATCHES = "Common/Patches/Weapons/CECore/"
+MOUNT = "ModularWeapons2.ModularPartsMountDef"
+PART = "ModularWeapons2.ModularPartsDef"
 MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
 BIPOD = "CombatExtended.CompProperties_BipodComp"
 UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
@@ -83,6 +85,33 @@ def apply(defs, operation):
         parent[index:index + 1] = values
     else:
         raise ValueError(f"unsupported operation {kind}")
+
+
+def check_part_mounts(defs, native):
+    """Yield problems after the MW2 part patches, including parts a mount stopped accepting."""
+    def accepted(nodes):
+        mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
+        parts = {}
+        for node in nodes:
+            if node.tag == PART:
+                parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
+
+        def collect(mount, seen=()):
+            if mount not in mounts or mount in seen:
+                yield f"unknown or circular mount {mount}"
+                return
+            yield from parts.get(mount, set())
+            for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
+                yield from collect(child.text, (*seen, mount))
+        return {mount: set(collect(mount)) for mount in mounts}
+
+    before, after = accepted(native), accepted(defs)
+    for mount, parts in before.items():
+        if after.get(mount) != parts:
+            yield f"{mount} no longer accepts the same parts"
+    for mount in after.keys() - before.keys():
+        if not after[mount] or any(part.startswith("unknown") for part in after[mount]):
+            yield f"{mount} accepts no parts or uses an unknown mount"
 
 
 def draw_size(node):
@@ -177,8 +206,6 @@ def main():
     addons = [args.attachments, args.guns]
     ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
-    mounts = {node.findtext("defName") for node in defs[args.mw2]
-              if node.tag == "ModularWeapons2.ModularPartsMountDef"}
     problems = []
     with ZipFile(args.package) as archive:
         problems += check_archive(archive, args.assembly)
@@ -196,8 +223,13 @@ def main():
                 active = {ids[mod] for mod in mods}
                 label = "CE" + "".join(" + " + ids[mod].rsplit(".", 1)[-1] for mod in chosen)
                 loaded = [folder for folder, needs in folders if not needs or needs & active]
-                patches = sorted(name for name in names if name.endswith(".xml")
-                                 and (name.startswith(CORE_PATCHES) or name.split("/")[0] in set(loaded) - {"Common"}))
+                files = sorted(name for name in names if name.endswith(".xml")
+                               and (name.startswith(CORE_PATCHES) or name.split("/")[0] in set(loaded) - {"Common"}))
+                patches = [name for name in files if "/Patches/Weapons/" in name]
+                part_patches = [name for name in files if "/Patches/Parts/" in name]
+                part_native = [node for node in defs[args.mw2] if node.tag in (MOUNT, PART)]
+                part_defs = ET.Element("Defs")
+                part_defs.extend(deepcopy(node) for node in part_native)
                 texture_dirs = [folder / "Textures" for mod in mods for folder in content_dirs(mod)]
 
                 def has_texture(path):
@@ -208,12 +240,20 @@ def main():
                 targets.extend(deepcopy(node) for mod in mods[1:] for node in defs[mod]
                                if node.tag == "ThingDef" and node.find("defName") is not None)
                 native = {node.findtext("defName"): deepcopy(node) for node in targets}
-                for name in patches:
+                for name in files:
+                    try:
+                        if "/Defs/" in name:
+                            part_defs.extend(ET.fromstring(archive.read(name)))
+                    except ET.ParseError as error:
+                        problems.append(f"{label}: {name}: {error}")
+                for name in part_patches + patches:
                     try:
                         for operation in ET.fromstring(archive.read(name)):
-                            apply(targets, operation)
+                            apply(part_defs if name in part_patches else targets, operation)
                     except (ValueError, ET.ParseError) as error:
                         problems.append(f"{label}: {name}: {error}")
+                problems += [f"{label}: {p}" for p in check_part_mounts(part_defs, part_native)]
+                mounts = {node.findtext("defName") for node in part_defs if node.tag == MOUNT}
                 patched = [node for node in targets if canonical(node) != canonical(native[node.findtext("defName")])]
                 if len(patched) != len(patches):
                     problems.append(f"{label}: {len(patches)} patches changed {len(patched)} weapons")

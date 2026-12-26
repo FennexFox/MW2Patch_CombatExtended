@@ -7,6 +7,8 @@ from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from check_package import MOUNT, PART, apply
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CELL = (450, 224)
@@ -133,13 +135,15 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     common = args.mw2 / "Common"
-    mounts, definitions = {}, []
-    for filename in sorted((common / "Defs" / "CommonParts").glob("*.xml")):
-        for node in ET.parse(filename).getroot():
-            if node.tag == "ModularWeapons2.ModularPartsMountDef":
-                mounts[node.findtext("defName")] = node
-            if node.tag == "ModularWeapons2.ModularPartsDef":
-                definitions.append(node)
+    defs = ET.Element("Defs")
+    for folder in (common / "Defs" / "CommonParts", args.patch_root / "CEAttachments" / "Defs"):
+        for filename in sorted(folder.glob("*.xml")):
+            defs.extend(ET.parse(filename).getroot())
+    for filename in sorted((args.patch_root / "CEAttachments/Patches/Parts").glob("*.xml")):
+        for operation in ET.parse(filename).getroot():
+            apply(defs, operation)
+    mounts = {node.findtext("defName"): node for node in defs if node.tag == MOUNT}
+    definitions = [node for node in defs if node.tag == PART]
     named = {d.attrib["Name"]: d for d in definitions if "Name" in d.attrib}
     parts = []
     for node in definitions:
