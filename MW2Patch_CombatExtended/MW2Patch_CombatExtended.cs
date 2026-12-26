@@ -31,6 +31,18 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(BipodComp), nameof(BipodComp.CompGetGizmosExtra)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_BipodCompGetGizmosExtra), null));
+            // CE rebuilds the primary verb from the weapon definition in these methods.
+            foreach (var name in BipodVerbMethods) {
+                harmony.Patch(
+                    AccessTools.Method(typeof(BipodComp), name),
+                    postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_RefreshPrimaryVerb), null));
+            }
+            harmony.Patch(
+                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.SwithToB)),
+                postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_RefreshPrimaryVerb), null));
+            harmony.Patch(
+                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.PostExposeData)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUBPostExposeData), null));
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_BipodDisplay), nameof(StatWorker_BipodDisplay.ShouldShowFor)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodStatShouldShowFor), null));
@@ -180,6 +192,22 @@ namespace MW2Patch_CombatExtended {
             }
         }
 #endif
+
+        static readonly string[] BipodVerbMethods = {
+            nameof(BipodComp.SetUpInvert),
+            nameof(BipodComp.SetUpEnd),
+            nameof(BipodComp.SetupFromLoad),
+            nameof(BipodComp.Notify_Unequipped)
+        };
+        static void Postfix_RefreshPrimaryVerb(ThingComp __instance) {
+            MW2CE_BreakpointActions.RefreshPrimaryVerbProps(__instance.parent);
+        }
+
+        static void Prefix_CompUBPostExposeData(CompUnderBarrel __instance) {
+            if (Scribe.mode == LoadSaveMode.PostLoadInit) {
+                MW2CE_BreakpointActions.RestoreUnderBarrelProps(__instance);
+            }
+        }
 
         static bool Prefix_BipodShouldSetUp(ref bool __result, BipodComp __instance) {
             if(__instance!=null && __instance.Props.catDef == MW2CE_DefOf.MW2CE_noBipod) {

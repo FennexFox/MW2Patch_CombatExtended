@@ -1,4 +1,4 @@
-"""Draw a source-sprite contact sheet for every Phase 1 weapon. Requires Pillow."""
+"""Draw a source-sprite contact sheet for every supported CE weapon. Requires Pillow."""
 
 import argparse
 import math
@@ -7,10 +7,15 @@ from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from check_package import MOUNT, PART, apply
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CELL = (450, 224)
 QUAD = 250
+# The upstream patch removes these MW2 parts when CE is loaded.
+REMOVED = {"Underbarrel_UBGL_Smoke", "Underbarrel_UBGL_EMP", "Underbarrel_UHcB",
+           "Underbarrel_UBShotgun_Mini", "Underbarrel_UBGLOdyssey"}
 
 
 def vector(node, tag, default):
@@ -125,21 +130,26 @@ def main():
     parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
+    parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
     parser.add_argument("--patch-root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     common = args.mw2 / "Common"
-    mounts, definitions = {}, []
-    for filename in sorted((common / "Defs" / "CommonParts").glob("*.xml")):
-        for node in ET.parse(filename).getroot():
-            if node.tag == "ModularWeapons2.ModularPartsMountDef":
-                mounts[node.findtext("defName")] = node
-            if node.tag == "ModularWeapons2.ModularPartsDef":
-                definitions.append(node)
+    defs = ET.Element("Defs")
+    for folder in (common / "Defs" / "CommonParts", args.patch_root / "CEAttachments" / "Defs"):
+        for filename in sorted(folder.glob("*.xml")):
+            defs.extend(ET.parse(filename).getroot())
+    for filename in sorted((args.patch_root / "CEAttachments/Patches/Parts").glob("*.xml")):
+        for operation in ET.parse(filename).getroot():
+            apply(defs, operation)
+    mounts = {node.findtext("defName"): node for node in defs if node.tag == MOUNT}
+    definitions = [node for node in defs if node.tag == PART]
     named = {d.attrib["Name"]: d for d in definitions if "Name" in d.attrib}
     parts = []
     for node in definitions:
         if node.get("Abstract", "").lower() == "true" or not node.findtext("graphicData/texPath"):
+            continue
+        if node.findtext("defName") in REMOVED:
             continue
         parent = node
         while parent is not None and not parent.findtext("attachedTo"):
@@ -147,9 +157,9 @@ def main():
         if parent is not None:
             parts.append((node, parent.findtext("attachedTo")))
     textures = {}
-    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments)]
+    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns)]
     args.output.mkdir(parents=True, exist_ok=True)
-    for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons"):
+    for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons", "CEGuns/Patches/Weapons"):
         for filename in sorted((args.patch_root / folder).glob("*.xml")):
             component = ET.parse(filename).find(".//li[@Class='ModularWeapons2.CompProperties_ModularWeapon']")
             options = list(variants(component, mounts, parts))

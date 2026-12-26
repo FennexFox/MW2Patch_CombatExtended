@@ -22,6 +22,7 @@
     <li>kaitorisenkou.ModularWeapons2</li>
     <li>CETeam.CombatExtended</li>
     <li>CETeam.CombatExtendedAttachments</li>
+    <li>CETeam.CombatExtendedGuns</li>
   </loadAfter>
-  <description>Use ModularWeapons 2 workbench parts on Combat Extended weapons. Combat Extended Attachments is optional.</description>
+  <description>Use ModularWeapons 2 workbench parts on Combat Extended weapons. Combat Extended Attachments and Combat Extended Guns are optional.</description>
 </ModMetaData>

@@ -81,7 +81,10 @@ If a rifle fails, keep its fixed variant available and record the reason.
 ## Order
 
 1. Finish the phase 2 foundation. Its AKM pilot leaves out the underbarrel slot.
-2. Implement both consolidations as the next slice, before the other 27 CE Guns weapons, so that later rifles can reuse the mount and preset pattern.
-3. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
+2. Add the 15 ordinary CE Guns weapons. The user moved them ahead of the consolidations. They use existing MW2 mounts, except that the AKMS-U gets no underbarrel slot yet.
+3. Run the in-game tests for the Phase 1 weapons, the AKM and the 15 weapons. Done on 2026-12-26; see the [results](../issue_2/03-in-game-results.md).
+4. Implement both consolidations. Decide then whether the AKMS-U also uses `MountUnderbarrel_AK`.
+5. Add the remaining 12 CE Guns weapons, which need special handling.
+6. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
 
 The roadmap still covers 82 weapons. Retired variants stay supported.

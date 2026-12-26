@@ -1,0 +1,286 @@
+"""Check a packaged mod ZIP against the installed mods without starting RimWorld.
+
+Applies this fork's weapon patches to the installed definitions in every combination of
+the optional add-ons. Upstream patches, XML inheritance and C# behavior are not covered.
+"""
+
+import argparse
+import hashlib
+import sys
+from copy import deepcopy
+from itertools import combinations
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from package_mod import UPSTREAM_SHA256
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
+CORE_PATCHES = "Common/Patches/Weapons/CECore/"
+MOUNT = "ModularWeapons2.ModularPartsMountDef"
+PART = "ModularWeapons2.ModularPartsDef"
+MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
+BIPOD = "CombatExtended.CompProperties_BipodComp"
+UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
+# CE components needed by the parts that each underbarrel mount accepts.
+MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL}}
+# Top-level nodes a weapon patch may change besides graphicData and comps.
+EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
+
+
+def package_id(mod):
+    return ET.parse(mod / "About/About.xml").findtext("packageId").strip().lower()
+
+
+def load_folders(root):
+    """Return (folder, required package IDs) pairs for RimWorld 1.7."""
+    return [((node.text or "").strip().strip("/"),
+             {name.strip().lower() for name in node.get("IfModActive", "").split(",") if name.strip()})
+            for node in root.find("v1.7")]
+
+
+def content_dirs(mod):
+    path = next((p for p in mod.iterdir() if p.name.lower() == "loadfolders.xml"), None)
+    if path is None:
+        return [mod]
+    return [mod / folder for folder, needs in load_folders(ET.parse(path).getroot()) if not needs]
+
+
+def read_defs(mod):
+    for folder in content_dirs(mod):
+        for path in sorted((folder / "Defs").rglob("*.xml")):
+            yield from ET.parse(path).getroot()
+
+
+def canonical(node):
+    return None if node is None else ET.canonicalize(ET.tostring(node, encoding="unicode"), strip_text=True)
+
+
+def find(defs, xpath):
+    if not xpath.startswith("/Defs/"):
+        raise ValueError(f"unsupported xpath {xpath}")
+    return defs.findall(xpath.removeprefix("/Defs/"))
+
+
+def apply(defs, operation):
+    kind = operation.get("Class")
+    if kind == "PatchOperationSequence":
+        for child in operation.find("operations"):
+            apply(defs, child)
+        return
+    xpath = operation.findtext("xpath")
+    if kind == "PatchOperationConditional":
+        branch = operation.find("match" if find(defs, xpath) else "nomatch")
+        if branch is not None:
+            apply(defs, branch)
+        return
+    targets = find(defs, xpath)
+    if len(targets) != 1:
+        raise ValueError(f"{len(targets)} matches for {xpath}")
+    target, values = targets[0], [deepcopy(node) for node in operation.find("value")]
+    if kind == "PatchOperationAdd":
+        target.extend(values)
+    elif kind == "PatchOperationReplace":
+        parent = next(node for node in defs.iter() if target in list(node))
+        index = list(parent).index(target)
+        parent[index:index + 1] = values
+    else:
+        raise ValueError(f"unsupported operation {kind}")
+
+
+def check_part_mounts(defs, native):
+    """Yield problems after the MW2 part patches, including parts a mount stopped accepting."""
+    def accepted(nodes):
+        mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
+        parts = {}
+        for node in nodes:
+            if node.tag == PART:
+                parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
+
+        def collect(mount, seen=()):
+            if mount not in mounts or mount in seen:
+                yield f"unknown or circular mount {mount}"
+                return
+            yield from parts.get(mount, set())
+            for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
+                yield from collect(child.text, (*seen, mount))
+        return {mount: set(collect(mount)) for mount in mounts}
+
+    before, after = accepted(native), accepted(defs)
+    for mount, parts in before.items():
+        if after.get(mount) != parts:
+            yield f"{mount} no longer accepts the same parts"
+    for mount in after.keys() - before.keys():
+        if not after[mount] or any(part.startswith("unknown") for part in after[mount]):
+            yield f"{mount} accepts no parts or uses an unknown mount"
+
+
+def draw_size(node):
+    values = [float(v) for v in node.findtext("graphicData/drawSize", "1").strip("()").split(",")]
+    return values[0], values[-1]
+
+
+def check_weapon(before, after, mounts, has_texture):
+    """Yield every problem with one patched weapon."""
+    name = before.findtext("defName")
+    allowed = {"graphicData", "comps"} | EXTRA_CHANGES.get(name, set())
+    for tag in sorted({node.tag for node in (*before, *after)} - allowed):
+        if canonical(before.find(tag)) != canonical(after.find(tag)):
+            yield f"changes {tag}"
+    old, new = (node.findall("comps/li") for node in (before, after))
+    if [canonical(c) for c in old] != [canonical(c) for c in new[:len(old)]]:
+        yield "changes a native component"
+    if after.findtext("graphicData/graphicClass") != "ModularWeapons2.Graphic_UniqueByComp":
+        yield "does not use the MW2 graphic class"
+    if any(abs(a - 2 * b) > 0.001 for a, b in zip(draw_size(after), draw_size(before))):
+        yield f"drawSize {draw_size(after)[0]:g} is not twice the native {draw_size(before)[0]:g}"
+    modular = [c for c in new if c.get("Class") == MODULAR]
+    if len(modular) != 1:
+        yield f"has {len(modular)} MW2 components"
+        return
+    texture = before.findtext("graphicData/texPath")
+    if not modular[0].findtext("baseGraphicData/texPath") == after.findtext("graphicData/texPath") == texture:
+        yield f"does not keep the native texture {texture}"
+    used = [node.findtext("mountDef") for node in modular[0].findall("partsMounts/li")]
+    if not used:
+        yield "has no part slots"
+    for mount in used:
+        if mount not in mounts:
+            yield f"uses unknown mount {mount}"
+        if used.count(mount) > 1:
+            yield f"repeats mount {mount}"
+    needed = set().union(*(MOUNT_COMPS.get(mount, set()) for mount in used))
+    added = [c.get("Class") for c in new[len(old):] if c.get("Class") in (BIPOD, UNDERBARREL)]
+    if sorted(added) != sorted(needed):
+        yield f"adds components {sorted(added)} but its mounts need {sorted(needed)}"
+    if any(c.findtext("catDef") != "MW2CE_noBipod" for c in new[len(old):] if c.get("Class") == BIPOD):
+        yield "adds a bipod that works without a part"
+    # CE gives every weapon with a Bipod_ tag its own bipod component at startup.
+    native = {c.get("Class") for c in old}
+    if any((tag.text or "").startswith("Bipod_") for tag in before.findall("weaponTags/li")):
+        native.add(BIPOD)
+    for name in sorted(native & set(added)):
+        yield f"adds a second {name.rsplit('_', 1)[-1]}"
+    for node in modular[0].iter("texPath"):
+        if not has_texture(node.text):
+            yield f"uses missing texture {node.text}"
+
+
+def check_archive(archive, assembly, upstream):
+    """Yield problems with the ZIP itself."""
+    names = archive.namelist()
+    if bad := archive.testzip():
+        yield f"corrupt entry {bad}"
+    if len(names) != len(set(names)):
+        yield "duplicate entries"
+    if [n for n in names if n.lower().endswith(".dll")] != [DLL]:
+        yield f"expected {DLL} to be the only DLL"
+    elif archive.read(DLL) != assembly.read_bytes():
+        yield "the packaged DLL differs from the build"
+    for name in names:
+        if name.endswith(".xml"):
+            try:
+                ET.fromstring(archive.read(name))
+            except ET.ParseError as error:
+                yield f"{name}: {error}"
+    sources = {p: ROOT / "packaging" / p for p in ("About/About.xml", "loadFolders.xml")}
+    sources["LICENCE"] = ROOT / "LICENCE"
+    for folder in ("Common", "CEAttachments", "CEGuns"):
+        sources |= {p.relative_to(ROOT).as_posix(): p for p in (ROOT / folder).rglob("*.xml")}
+    for name, path in sources.items():
+        if name not in names or archive.read(name) != path.read_bytes():
+            yield f"{name} is missing or differs from the repository"
+    for name in names:
+        if name.startswith((CORE_PATCHES, "CEAttachments/", "CEGuns/")) and name not in sources:
+            yield f"{name} is not in the repository"
+    for name in upstream.namelist():
+        if name.endswith("/") or name == DLL or name in sources:
+            continue
+        if name not in names or archive.read(name) != upstream.read(name):
+            yield f"{name} is missing or differs from the upstream release"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("package", type=Path, help="ZIP written by package_mod.py")
+    parser.add_argument("--upstream", type=Path, required=True, help="Original MW2_CE.zip from Alpha0.3.3")
+    parser.add_argument("--assembly", type=Path, help="Built integration DLL",
+                        default=ROOT / "MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll")
+    parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
+    parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
+    parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
+    parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
+    args = parser.parse_args()
+    if hashlib.sha256(args.upstream.read_bytes()).hexdigest() != UPSTREAM_SHA256:
+        parser.error("Expected the original Alpha0.3.3 release archive.")
+    addons = [args.attachments, args.guns]
+    ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
+    defs = {mod: list(read_defs(mod)) for mod in ids}
+    problems = []
+    with ZipFile(args.package) as archive:
+        with ZipFile(args.upstream) as upstream:
+            problems += check_archive(archive, args.assembly, upstream)
+        names = set(archive.namelist())
+        folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
+        load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
+        problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
+        for folder, needs in folders:
+            if not any(name.startswith(folder + "/") for name in names):
+                problems.append(f"loadFolders.xml names missing folder {folder}")
+            problems += [f"loadFolders.xml names unknown mod {i}" for i in needs - set(ids.values())]
+        for count in range(len(addons) + 1):
+            for chosen in combinations(addons, count):
+                mods = [args.mw2, args.ce, *chosen]
+                active = {ids[mod] for mod in mods}
+                label = "CE" + "".join(" + " + ids[mod].rsplit(".", 1)[-1] for mod in chosen)
+                loaded = [folder for folder, needs in folders if not needs or needs & active]
+                files = sorted(name for name in names if name.endswith(".xml")
+                               and (name.startswith(CORE_PATCHES) or name.split("/")[0] in set(loaded) - {"Common"}))
+                patches = [name for name in files if "/Patches/Weapons/" in name]
+                part_patches = [name for name in files if "/Patches/Parts/" in name]
+                part_native = [node for node in defs[args.mw2] if node.tag in (MOUNT, PART)]
+                part_defs = ET.Element("Defs")
+                part_defs.extend(deepcopy(node) for node in part_native)
+                texture_dirs = [folder / "Textures" for mod in mods for folder in content_dirs(mod)]
+
+                def has_texture(path):
+                    return any((folder / f"{path}.png").is_file() for folder in texture_dirs)
+
+                # Only weapon definitions are patched, so leave the rest out of the search.
+                targets = ET.Element("Defs")
+                targets.extend(deepcopy(node) for mod in mods[1:] for node in defs[mod]
+                               if node.tag == "ThingDef" and node.find("defName") is not None)
+                native = {node.findtext("defName"): deepcopy(node) for node in targets}
+                for name in files:
+                    try:
+                        if "/Defs/" in name:
+                            part_defs.extend(ET.fromstring(archive.read(name)))
+                    except ET.ParseError as error:
+                        problems.append(f"{label}: {name}: {error}")
+                for name in part_patches + patches:
+                    try:
+                        for operation in ET.fromstring(archive.read(name)):
+                            apply(part_defs if name in part_patches else targets, operation)
+                    except (ValueError, ET.ParseError) as error:
+                        problems.append(f"{label}: {name}: {error}")
+                problems += [f"{label}: {p}" for p in check_part_mounts(part_defs, part_native)]
+                mounts = {node.findtext("defName") for node in part_defs if node.tag == MOUNT}
+                patched = [node for node in targets if canonical(node) != canonical(native[node.findtext("defName")])]
+                if len(patched) != len(patches):
+                    problems.append(f"{label}: {len(patches)} patches changed {len(patched)} weapons")
+                for node in patched:
+                    weapon = node.findtext("defName")
+                    problems += [f"{label}: {weapon} {p}"
+                                 for p in check_weapon(native[weapon], node, mounts, has_texture)]
+                print(f"{label}: {len(patched)} weapons patched")
+    for problem in problems:
+        print("Problem: " + problem)
+    if problems:
+        sys.exit(1)
+    print("All static checks passed.")
+
+
+if __name__ == "__main__":
+    main()

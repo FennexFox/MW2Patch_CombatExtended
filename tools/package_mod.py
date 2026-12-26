@@ -30,7 +30,7 @@ def main():
     files[DLL] = assembly
     for name in ("About/About.xml", "loadFolders.xml"):
         files[name] = (ROOT / "packaging" / name).read_bytes()
-    for folder in ("Common", "CEAttachments"):
+    for folder in ("Common", "CEAttachments", "CEGuns"):
         for patch in (ROOT / folder).rglob("*.xml"):
             files[patch.relative_to(ROOT).as_posix()] = patch.read_bytes()
     files["LICENCE"] = (ROOT / "LICENCE").read_bytes()

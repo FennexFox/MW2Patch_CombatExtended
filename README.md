@@ -5,13 +5,13 @@ Load `ModularWeapons 2` BEFORE CE, and load _this mod_ AFTER CE.
 
 ## RimWorld 1.7
 
-Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Each weapon keeps its original sprite and CE weapon definition.
+Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, and PKM. The flintlocks, launchers, charge weapons, and flamethrower are not supported yet. Each weapon keeps its original sprite and CE weapon definition.
 
-Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. The seven optional weapon patches load when CE Attachments is enabled. Its weapon definitions live in a `1.6` folder that the add-on also uses for RimWorld 1.7.
+Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. CE Attachments and CE Guns are independent of each other, and the patches for each load only when that add-on is enabled. Both add-ons keep the weapon definitions they use on RimWorld 1.7 in a `1.6` folder.
 
 This fork no longer supports RimWorld 1.6. The upstream [Alpha0.3.3 release](https://github.com/kaitorisenkou/MW2Patch_CombatExtended/releases/tag/Alpha0.3.3) targets 1.6 and does not include the weapon support added here.
 
-Extract the packaged ZIP into a single mod directory so that `About/About.xml` sits directly inside it. Enable Harmony, ModularWeapons 2, CE, optionally CE Attachments, and finally this patch. This fork uses the upstream patch's package ID. Enable one copy of the patch in a loadout.
+Extract the packaged ZIP into a single mod directory so that `About/About.xml` sits directly inside it. Enable Harmony, ModularWeapons 2, CE, optionally CE Attachments and CE Guns, and finally this patch. This fork uses the upstream patch's package ID. Enable one copy of the patch in a loadout.
 
 ### Build and package
 
@@ -25,12 +25,32 @@ dotnet build MW2Patch_CombatExtended.sln -c Release
 python tools/package_mod.py MW2_CE.zip MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll artifacts/MW2_CE-1.7.zip
 ```
 
-### Check attachment placement
+### Add or change a weapon
 
-With Python and Pillow installed, run the following command from the repository root. Point the three mod arguments to the directories containing each mod's `About` folder.
+Weapon patches are generated from `tools/weapons.toml`. Each entry lists the weapon's defName, texture, type and slot positions. The generator doubles `drawSize`, scales the parts for the weapon type and works out the sight height. The comments at the top of the table describe every field.
 
 ```powershell
-python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --output artifacts/mount-previews
+python tools/generate_weapons.py
+```
+
+Commit the table together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand because it also changes stacking.
+
+### Check the package
+
+After packaging, check the ZIP against the upstream archive and the installed mods. Point the four mod arguments to the directories containing each mod's `About` folder.
+
+```powershell
+python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
+```
+
+The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
+
+### Check attachment placement
+
+With Python and Pillow installed, run the following command from the repository root with the same mod directories.
+
+```powershell
+python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --output artifacts/mount-previews
 ```
 
 Each sheet shows the original sprite and one XML composite per compatible part, including sights reached through adapters. Inspect the sight base against the rail, the muzzle part against the barrel end, and the side device against the body. The script flags disconnected layers. A sight buried in the receiver can still pass that check.
