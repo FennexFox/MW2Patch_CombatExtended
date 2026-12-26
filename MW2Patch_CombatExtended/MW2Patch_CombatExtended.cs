@@ -235,7 +235,36 @@ namespace MW2Patch_CombatExtended {
         }
         static void Prefix_CompUB_PostExposeData(CompUnderBarrel __instance) {
             if (Scribe.mode == LoadSaveMode.PostLoadInit && __instance.usingUnderBarrel) {
-                MW2CE_BreakpointActions.RestoreUnderBarrel(__instance);
+                RestoreUnderBarrel(__instance);
+            }
+        }
+        /// <summary>
+        /// While a save loads, CE applies the selected underbarrel's settings before MW2 refreshes the parts.
+        /// The weapon still has the props from its def then, so set the attached part's props first.
+        /// </summary>
+        static void RestoreUnderBarrel(CompUnderBarrel compUB) {
+            var compMW = compUB.parent.TryGetComp<CompModularWeapon>();
+            if (compMW == null) {
+                return;
+            }
+            // The mounts still describe the default parts here, so GetFirstModExtensionsFromParts can not be used.
+            var partProp = compMW.AttachedParts?
+                .Select(t => t?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
+                .FirstOrFallback(t => t != null, null);
+            if (partProp != null) {
+                compUB.props = partProp;
+            }
+            if (compUB.Props?.propsUnderBarrel != null) {
+                return;
+            }
+
+            // The part no longer exists. Go back to the main gun and its magazine.
+            compUB.usingUnderBarrel = false;
+            var compAmmo = compUB.CompAmmo;
+            if (compAmmo != null && compUB.mainGunLoadedAmmo != null) {
+                compAmmo.CurrentAmmo = compUB.mainGunLoadedAmmo;
+                compAmmo.SelectedAmmo = compUB.mainGunLoadedAmmo;
+                compAmmo.CurMagCount = compUB.mainGunMagCount;
             }
         }
         static void Postfix_CompFireModeInit(/*CompFireModes __instance, */ref Verb ___verbInt) {

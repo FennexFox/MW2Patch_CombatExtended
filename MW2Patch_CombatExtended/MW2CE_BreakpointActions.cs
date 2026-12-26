@@ -109,35 +109,6 @@ namespace MW2Patch_CombatExtended {
                 compBipod.props = bipodProp;
             }
         }
-        /// <summary>
-        /// While a save loads, CE applies the selected underbarrel's settings before MW2 refreshes the parts.
-        /// The weapon still has the props from its def then, so set the attached part's props first.
-        /// </summary>
-        public static void RestoreUnderBarrel(CompUnderBarrel compUB) {
-            var compMW = compUB.parent.TryGetComp<CompModularWeapon>();
-            if (compMW == null) {
-                return;
-            }
-            // The mounts still describe the default parts here, so GetFirstModExtensionsFromParts can not be used.
-            var partProp = compMW.AttachedParts?
-                .Select(t => t?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
-                .FirstOrFallback(t => t != null, null);
-            if (partProp != null) {
-                compUB.props = partProp;
-            }
-            if (compUB.Props?.propsUnderBarrel != null) {
-                return;
-            }
-
-            // The part no longer exists. Go back to the main gun and its magazine.
-            compUB.usingUnderBarrel = false;
-            var compAmmo = compUB.CompAmmo;
-            if (compAmmo != null && compUB.mainGunLoadedAmmo != null) {
-                compAmmo.CurrentAmmo = compUB.mainGunLoadedAmmo;
-                compAmmo.SelectedAmmo = compUB.mainGunLoadedAmmo;
-                compAmmo.CurMagCount = compUB.mainGunMagCount;
-            }
-        }
         // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
         static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
             return ammo == null || prop.ammoSet?.ammoTypes?.Any(t => t.ammo == ammo) == true;
