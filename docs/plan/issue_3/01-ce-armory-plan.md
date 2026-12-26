@@ -1,6 +1,6 @@
 # CE Armory plan
 
-[Issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3) covers 44 Combat Extended Armory weapons. This is a plan only. No patch, tool or C# code has been changed, and the game was not started.
+[Issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3) covers 44 Combat Extended Armory weapons. This document is the plan. Batch 0 is recorded in [Foundation](02-foundation.md).
 
 ## Summary
 
