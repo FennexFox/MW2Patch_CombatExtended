@@ -57,7 +57,8 @@ namespace MW2Patch_CombatExtended
                 if (destination?.TryAdd(launcher, canMergeWithExistingStacks: false) == true)
                     return true;
             }
-            return false;
+            // RimWorld loads a settlement's trade stock without its owner, so the loop finds no holder.
+            return parent.ParentHolder == null && parent.holdingOwner?.TryAdd(launcher, canMergeWithExistingStacks: false) == true;
         }
     }
 }
