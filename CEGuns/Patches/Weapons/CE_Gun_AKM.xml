@@ -34,7 +34,8 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(-0.02,0.12)</offset>
+                <offset>(-0.02,0.100)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward_Bridge</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
@@ -44,11 +45,13 @@
               <li>
                 <mountDef>MountMuzzle_Assault</mountDef>
                 <offset>(0.45,0.0)</offset>
+                <scale>(0.75,0.75)</scale>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
                 <offset>(0.18,-0.012)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Side</texPath>
                   <graphicClass>Graphic_Single</graphicClass>

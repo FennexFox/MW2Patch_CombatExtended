@@ -31,7 +31,8 @@
         <partsMounts>
           <li>
             <mountDef>MountSight_Mid</mountDef>
-            <offset>(0.0,0.14)</offset>
+            <offset>(0.0,0.128)</offset>
+            <scale>(0.75,0.75)</scale>
             <adapterGraphic>
               <texPath>ModularParts/Adapters/Upward</texPath>
               <graphicClass>Graphic_Single</graphicClass>
@@ -41,6 +42,7 @@
           <li>
             <mountDef>MountTacDevice_Side</mountDef>
             <offset>(0.08,0.02)</offset>
+            <scale>(0.75,0.75)</scale>
             <adapterGraphic>
               <texPath>ModularParts/Adapters/Side</texPath>
               <graphicClass>Graphic_Single</graphicClass>

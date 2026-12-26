@@ -36,7 +36,8 @@
               <!-- The native M203 remains the only underbarrel weapon. -->
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(-0.02,0.13)</offset>
+                <offset>(-0.02,0.110)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward_Bridge</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
@@ -46,11 +47,13 @@
               <li>
                 <mountDef>MountMuzzle_Assault</mountDef>
                 <offset>(0.45,0.0)</offset>
+                <scale>(0.75,0.75)</scale>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
                 <offset>(0.18,-0.008)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Side</texPath>
                   <graphicClass>Graphic_Single</graphicClass>

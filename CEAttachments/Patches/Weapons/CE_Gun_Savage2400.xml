@@ -36,7 +36,8 @@
               <!-- Keep the native rifle/shotgun pair; no extra underbarrel mount is added. -->
               <li>
                 <mountDef>MountSight_Long</mountDef>
-                <offset>(0.02,0.055)</offset>
+                <offset>(0.02,0.043)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
@@ -46,6 +47,7 @@
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
                 <offset>(0.16,-0.012)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Side</texPath>
                   <graphicClass>Graphic_Single</graphicClass>

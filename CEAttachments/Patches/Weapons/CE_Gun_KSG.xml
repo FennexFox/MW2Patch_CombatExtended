@@ -35,7 +35,8 @@
               <!-- Do not expose a third underbarrel slot: CE uses its second tube there. -->
               <li>
                 <mountDef>MountSight_Mid</mountDef>
-                <offset>(0.215,0.082)</offset>
+                <offset>(0.215,0.070)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
@@ -45,11 +46,13 @@
               <li>
                 <mountDef>MountMuzzle_Shotgun</mountDef>
                 <offset>(0.45,0.02)</offset>
+                <scale>(0.75,0.75)</scale>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
                 <offset>(0.21,-0.025)</offset>
+                <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Side</texPath>
                   <graphicClass>Graphic_Single</graphicClass>

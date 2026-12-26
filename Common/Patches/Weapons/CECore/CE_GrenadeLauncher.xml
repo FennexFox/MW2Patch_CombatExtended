@@ -22,12 +22,14 @@
         <partsMounts>
           <li>
             <mountDef>MountSight_Short</mountDef>
-            <offset>(0.04,0.018)</offset>
+            <offset>(0.04,0.012)</offset>
+            <scale>(0.75,0.75)</scale>
             <layerOrder>1</layerOrder>
           </li>
           <li>
             <mountDef>MountTacDevice_Side</mountDef>
             <offset>(0.18,-0.025)</offset>
+            <scale>(0.75,0.75)</scale>
             <adapterGraphic>
               <texPath>ModularParts/Adapters/Side</texPath>
               <graphicClass>Graphic_Single</graphicClass>
