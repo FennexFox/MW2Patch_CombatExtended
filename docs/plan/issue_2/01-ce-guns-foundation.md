@@ -17,6 +17,8 @@ MW2 draws its shared parts for sprites as thick as the vanilla assault rifle. CE
 - Scaling shrinks a part around its mount point. To keep the rail seated, lower the sight offset by `d * (1 - scale)`, where `d` is the distance from the texture center to the bottom of the adapter: 6/128 for `Upward`, 10/128 for `Upward_Bridge` and 3/128 for a sight with no adapter.
 - MW2 does not scale the offsets of intermediate adapters, so check micro sights in the preview after changing a scale.
 
+`tools/generate_weapons.py` applies these rules from `tools/weapons.toml`. Its output has the same effect on the installed definitions as the ten hand-written patches it replaced. The only omission is `baseGraphicData/drawSize` on three weapons, which MW2 does not read. `tools/check_package.py` repeats the static checks below.
+
 ## Static results
 
 Checked on 2026-12-26 against the installed RimWorld 1.7.5041 rev1065, CE 17.8.0.0, CE Guns 1fe6095 and CE Attachments 7275bf5.

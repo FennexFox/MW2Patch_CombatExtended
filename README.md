@@ -25,9 +25,29 @@ dotnet build MW2Patch_CombatExtended.sln -c Release
 python tools/package_mod.py MW2_CE.zip MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll artifacts/MW2_CE-1.7.zip
 ```
 
+### Add or change a weapon
+
+Weapon patches are generated from `tools/weapons.toml`. Each entry lists the weapon's defName, texture, type and slot positions. The generator doubles `drawSize`, scales the parts for the weapon type and works out the sight height. The comments at the top of the table describe every field.
+
+```powershell
+python tools/generate_weapons.py
+```
+
+Commit the table together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand because it also changes stacking.
+
+### Check the package
+
+After packaging, check the ZIP against the installed mods. Point the four mod arguments to the directories containing each mod's `About` folder.
+
+```powershell
+python tools/check_package.py artifacts/MW2_CE-1.7.zip --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
+```
+
+The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports missing targets, mounts and textures, a wrong `drawSize`, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
+
 ### Check attachment placement
 
-With Python and Pillow installed, run the following command from the repository root. Point the four mod arguments to the directories containing each mod's `About` folder.
+With Python and Pillow installed, run the following command from the repository root with the same mod directories.
 
 ```powershell
 python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --output artifacts/mount-previews

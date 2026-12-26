@@ -1,0 +1,114 @@
+# Source of the generated weapon patches. After editing, run: python tools/generate_weapons.py
+#
+# folder     Package folder that receives the patch.
+# file       Patch file name. Defaults to the defName.
+# texture    The weapon's own texPath.
+# draw_size  The weapon's own drawSize, if its definition sets one. The patch doubles it.
+# type       "long" draws parts at 0.75. "handgun" draws them at 1.
+# scale      Optional override of the scale that the type implies.
+# note       Optional XML comment on why the slots were chosen.
+#
+# Positions are fractions of the sprite width from its center, with y pointing up.
+# sight.at   Where the bottom of the sight rail rests. The generator adds the adapter height.
+# muzzle.at  Center of the muzzle mount.
+# side.at    Center of the side device.
+#
+# CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
+
+[[weapon]]
+def = "CE_FlareGun"
+folder = "Common/Patches/Weapons/CECore"
+texture = "Things/Weapons/CE_FlareGun"
+type = "handgun"
+note = "Preserve CE_FlareGun's flare verb, charge component, and flare ammo."
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [0.02, 0.171] }
+side = { at = [0.08, 0.077] }
+
+[[weapon]]
+def = "CE_GrenadeLauncher"
+folder = "Common/Patches/Weapons/CECore"
+texture = "Things/Weapons/CE_GrenadeLauncher"
+type = "long"
+note = "Keep CE's grenade-launcher verb and ammo component; only replace the renderer."
+sight = { mount = "MountSight_Short", at = [0.04, -0.006] }
+side = { at = [0.18, -0.025] }
+
+[[weapon]]
+def = "CE_Gun_AKMGL"
+folder = "CEAttachments/Patches/Weapons"
+texture = "Things/Weapons/AKM_GL"
+type = "long"
+note = "The CE GP-25 already occupies the underbarrel function."
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.041] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
+side = { at = [0.18, -0.012] }
+
+[[weapon]]
+def = "CE_Gun_DoubleBadger"
+folder = "CEAttachments/Patches/Weapons"
+texture = "Things/Weapons/DoubleBadger"
+type = "long"
+note = "The second barrel is CE's underbarrel channel and is left untouched."
+sight = { mount = "MountSight_Long", adapter = "Upward", at = [0.02, 0.055] }
+side = { at = [0.16, 0.033] }
+
+[[weapon]]
+def = "CE_Gun_KSG"
+folder = "CEAttachments/Patches/Weapons"
+texture = "Things/Weapons/KSG"
+type = "long"
+note = "Do not expose a third underbarrel slot: CE uses its second tube there."
+sight = { mount = "MountSight_Mid", adapter = "Upward", at = [0.215, 0.035] }
+muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.02] }
+side = { at = [0.21, -0.025] }
+
+[[weapon]]
+def = "CE_Gun_LeMatRevolver"
+folder = "CEAttachments/Patches/Weapons"
+texture = "Things/Weapons/LeMatRevolver"
+type = "handgun"
+note = "LeMat's built-in lower barrel remains the CE underbarrel."
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.02, 0.128] }
+side = { at = [0.10, 0.075] }
+
+[[weapon]]
+def = "CE_Gun_M16A4GL"
+folder = "CEAttachments/Patches/Weapons"
+texture = "Things/Weapons/M16A4_GL"
+draw_size = 1.16
+type = "long"
+note = "The native M203 remains the only underbarrel weapon."
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.051] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
+side = { at = [0.18, -0.008] }
+
+[[weapon]]
+def = "CE_Gun_Savage_TwentyFourHundred"
+folder = "CEAttachments/Patches/Weapons"
+file = "CE_Gun_Savage2400"
+texture = "Things/Weapons/Savage2400"
+draw_size = 1.2
+type = "long"
+note = "Keep the native rifle/shotgun pair; no extra underbarrel mount is added."
+sight = { mount = "MountSight_Long", adapter = "Upward", at = [0.02, 0.008] }
+side = { at = [0.16, -0.012] }
+
+[[weapon]]
+def = "CE_Gun_TP_EightyTwo"
+folder = "CEAttachments/Patches/Weapons"
+file = "CE_Gun_TP82"
+texture = "Things/Weapons/TP-82"
+draw_size = 0.92
+type = "handgun"
+note = "Keep the third barrel in CE's native underbarrel component."
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [0.02, 0.143] }
+side = { at = [0.12, 0.073] }
+
+[[weapon]]
+def = "CE_Gun_AKM"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/AKM"
+type = "long"
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.041] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
+side = { at = [0.18, -0.012] }
