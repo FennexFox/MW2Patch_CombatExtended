@@ -1,4 +1,4 @@
-"""Draw a source-sprite contact sheet for every Phase 1 weapon. Requires Pillow."""
+"""Draw a source-sprite contact sheet for every supported CE weapon. Requires Pillow."""
 
 import argparse
 import math
@@ -125,6 +125,7 @@ def main():
     parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
+    parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
     parser.add_argument("--patch-root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -147,9 +148,9 @@ def main():
         if parent is not None:
             parts.append((node, parent.findtext("attachedTo")))
     textures = {}
-    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments)]
+    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns)]
     args.output.mkdir(parents=True, exist_ok=True)
-    for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons"):
+    for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons", "CEGuns/Patches/Weapons"):
         for filename in sorted((args.patch_root / folder).glob("*.xml")):
             component = ET.parse(filename).find(".//li[@Class='ModularWeapons2.CompProperties_ModularWeapon']")
             options = list(variants(component, mounts, parts))
