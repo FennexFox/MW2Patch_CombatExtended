@@ -183,6 +183,34 @@ namespace MW2Patch_CombatExtended {
         }
 
         /// <summary>
+        /// CE applies the selected underbarrel weapon's settings while a save finishes loading. MW2
+        /// refreshes the parts later, so supply the attached part's settings before CE reads them.
+        /// </summary>
+        public static void RestoreUnderBarrelProps(CompUnderBarrel compUnderBarrel) {
+            var compMW = compUnderBarrel.parent.TryGetComp<CompModularWeapon>();
+            if (compMW == null || !compUnderBarrel.usingUnderBarrel) {
+                return;
+            }
+            // MW2's part lookup uses the mount list, which still describes the default parts here.
+            var props = compMW.AttachedParts?
+                .Select(part => part?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
+                .FirstOrDefault(x => x != null) ?? compUnderBarrel.Props;
+            if (props?.propsUnderBarrel != null) {
+                compUnderBarrel.props = props;
+                return;
+            }
+
+            // The part no longer exists, so return to the main weapon and its magazine.
+            compUnderBarrel.usingUnderBarrel = false;
+            var compAmmo = compUnderBarrel.CompAmmo;
+            if (compAmmo != null && compUnderBarrel.mainGunLoadedAmmo != null) {
+                compAmmo.CurrentAmmo = compUnderBarrel.mainGunLoadedAmmo;
+                compAmmo.SelectedAmmo = compUnderBarrel.mainGunLoadedAmmo;
+                compAmmo.CurMagCount = compUnderBarrel.mainGunMagCount;
+            }
+        }
+
+        /// <summary>
         /// Rebuilds the primary verb's properties from MW2's current values, the bipod state and the
         /// selected barrel. Every call starts from unmodified values and assigns a copy, so repeated
         /// calls cannot stack multipliers or change shared properties.

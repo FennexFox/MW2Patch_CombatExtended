@@ -41,6 +41,9 @@ namespace MW2Patch_CombatExtended {
                 AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.SwithToB)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_RefreshPrimaryVerb), null));
             harmony.Patch(
+                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.PostExposeData)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUBPostExposeData), null));
+            harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_BipodDisplay), nameof(StatWorker_BipodDisplay.ShouldShowFor)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodStatShouldShowFor), null));
             harmony.Patch(
@@ -198,6 +201,12 @@ namespace MW2Patch_CombatExtended {
         };
         static void Postfix_RefreshPrimaryVerb(ThingComp __instance) {
             MW2CE_BreakpointActions.RefreshPrimaryVerbProps(__instance.parent);
+        }
+
+        static void Prefix_CompUBPostExposeData(CompUnderBarrel __instance) {
+            if (Scribe.mode == LoadSaveMode.PostLoadInit) {
+                MW2CE_BreakpointActions.RestoreUnderBarrelProps(__instance);
+            }
         }
 
         static bool Prefix_BipodShouldSetUp(ref bool __result, BipodComp __instance) {
