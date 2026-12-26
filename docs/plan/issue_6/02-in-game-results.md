@@ -60,6 +60,6 @@ The GP-25 also received its own sprite instead of MW2's M203-style texture.
 
 ## Known limits
 
-- MW2's other parts for CE that use the recoil multiplier, such as muzzles, grips and stocks, still have no effect on recoil. This comes from the upstream patch. Fixing it would change the balance of every supported weapon, so it was left alone.
+- MW2's other parts for CE that use the recoil multiplier, such as muzzles, grips and stocks, had no effect on recoil in the tested package. This comes from the upstream patch. It was fixed later, and that fix has not been tested in the game. See [part recoil](../issue_2/04-part-recoil.md).
 - Without this patch, an idle colonist holding an M16A4 with MW2's launcher raised an `InvalidCastException` in CE. It did not occur with the patch.
 - A launcher rifle needs mortar research, and about 1% of town guards now carry one.
