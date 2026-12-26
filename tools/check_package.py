@@ -38,8 +38,9 @@ IGNORED_RECOIL = "CE_RangedWeapon_RecoilMultiplier"
 CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
 # Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
 RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
-# Top-level nodes a weapon patch may change besides graphicData and comps.
-EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
+# Disposable launchers, which stack in CE. Only these may change stackLimit, and only to 1.
+SINGLE_ITEMS = {"CE_DisposableRocketLauncher", "CE_ATFour"}
+STACK_COMP = "MW2Patch_CombatExtended.CompM72StackCompatibility"
 
 
 def package_id(mod):
@@ -309,13 +310,19 @@ def draw_size(node):
 def check_weapon(before, after, mounts, has_texture):
     """Yield every problem with one patched weapon."""
     name = before.findtext("defName")
-    allowed = {"graphicData", "comps"} | EXTRA_CHANGES.get(name, set())
+    single = name in SINGLE_ITEMS
+    allowed = {"graphicData", "comps"} | ({"stackLimit"} if single else set())
     for tag in sorted({node.tag for node in (*before, *after)} - allowed):
         if canonical(before.find(tag)) != canonical(after.find(tag)):
             yield f"changes {tag}"
     old, new = (node.findall("comps/li") for node in (before, after))
     if [canonical(c) for c in old] != [canonical(c) for c in new[:len(old)]]:
         yield "changes a native component"
+    if single and [node.text for node in after.findall("stackLimit")] != ["1"]:
+        yield f"has stack limit {after.findtext('stackLimit')}, but each modular weapon needs its own item"
+    stack_comps = sum(c.findtext("compClass") == STACK_COMP for c in new)
+    if stack_comps != single:
+        yield f"has {stack_comps} components that split old stacks instead of {int(single)}"
     if after.findtext("graphicData/graphicClass") != "ModularWeapons2.Graphic_UniqueByComp":
         yield "does not use the MW2 graphic class"
     if any(abs(a - 2 * b) > 0.001 for a, b in zip(draw_size(after), draw_size(before))):
@@ -335,6 +342,11 @@ def check_weapon(before, after, mounts, has_texture):
             yield f"uses unknown mount {mount}"
         if used.count(mount) > 1:
             yield f"repeats mount {mount}"
+    # A sprite drawn at an angle is turned back by equippedAngleOffset in the hand.
+    angle = -float(before.findtext("equippedAngleOffset", "0"))
+    for node in modular[0].findall("partsMounts/li"):
+        if float(node.findtext("rotation", "0")) != angle:
+            yield f"rotates {node.findtext('mountDef')} by {node.findtext('rotation', '0')} instead of {angle + 0.0:g}"
     needed = set().union(*(MOUNT_COMPS.get(mount, set()) for mount in used))
     added = [c.get("Class") for c in new[len(old):] if c.get("Class") in (BIPOD, UNDERBARREL)]
     if sorted(added) != sorted(needed):

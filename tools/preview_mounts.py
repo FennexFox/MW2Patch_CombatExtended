@@ -12,6 +12,8 @@ from package_mod import FOLDERS, ROOT, WEAPON_FOLDERS
 
 
 CELL = (450, 224)
+# A weapon drawn at an angle needs room for the whole square sprite.
+ROTATED_CELL = (450, 274)
 QUAD = 250
 # The upstream patch removes these MW2 parts when CE is loaded.
 REMOVED = {"Underbarrel_UBGL_Smoke", "Underbarrel_UBGL_EMP", "Underbarrel_UHcB",
@@ -87,13 +89,14 @@ def all_layers_touch(masks):
 
 
 def draw_sheet(component, options, texture_dirs, textures):
-    width, height = CELL
+    rotated = any(node.findtext("rotation") for node in component.findall("partsMounts/li"))
+    width, height = cell_size = ROTATED_CELL if rotated else CELL
     sheet = Image.new("RGB", (width * 3, height * math.ceil(len(options) / 3)), "#c5c9c1")
     labels = ImageDraw.Draw(sheet)
     base = (0, component.findtext("baseGraphicData/texPath"), 0, 0, 1, 1, 0)
     detached = []
     for index, (label, layers) in enumerate(options):
-        cell = Image.new("RGBA", CELL)
+        cell = Image.new("RGBA", cell_size)
         masks = []
         for _, name, x, y, sx, sy, angle in sorted([base, *layers], key=lambda layer: layer[0]):
             if name not in textures:
@@ -114,7 +117,7 @@ def draw_sheet(component, options, texture_dirs, textures):
             left = round(width / 2 + QUAD * x - sprite.width / 2)
             top = round(height / 2 - QUAD * y - sprite.height / 2)
             cell.alpha_composite(sprite, (left, top))
-            mask = Image.new("L", CELL)
+            mask = Image.new("L", cell_size)
             mask.paste(sprite.getchannel("A").point(lambda a: 255 if a >= 128 else 0), (left, top))
             masks.append(mask)
         origin = (index % 3 * width, index // 3 * height)
