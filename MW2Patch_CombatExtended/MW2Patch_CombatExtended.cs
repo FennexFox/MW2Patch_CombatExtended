@@ -406,6 +406,9 @@ namespace MW2Patch_CombatExtended {
             var ext =
                 verb?.EquipmentSource?.TryGetComp<CompModularWeapon>()?
                 .GetAllModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
+            if (ext == null) {
+                return defaultValue;
+            }
             foreach(var i in ext) {
                 if (i.ShotSpreadOverride >= 0) {
                     DebugLogMessage("[MW2CE] override in GetOverriddenShotSpread -> " + i.ShotSpreadOverride);
