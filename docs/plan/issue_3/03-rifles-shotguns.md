@@ -2,7 +2,7 @@
 
 Batch 1 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds workbench slots to 16 weapons. It builds on the [foundation](02-foundation.md) and changes no tool, shared folder, part, artwork, balance value or C# file.
 
-Everything here comes from the definitions, this repository's code and the static checks. **Nothing was tested in the game.** See [In-game checks still needed](#in-game-checks-still-needed).
+Everything here comes from the definitions, this repository's code and the static checks. The in-game checks passed on 2026-12-26, and nothing had to be changed. See [In-game results](#in-game-results).
 
 Started 2026-12-26 22:01, static work finished 22:05 (UTC+9).
 
@@ -90,19 +90,44 @@ Checked on 2026-12-26 with RimWorld 1.7.5041 rev1065, CE 17.8.0.0, CE Armory 17.
 
 - The preview drew 205 single-part variants on the 16 weapons, with no disconnected layers. All were inspected by eye at about 2.5 times the normal preview size. After the corrections, all but the unchanged muzzle parts were inspected again at about 1.9 times the normal size. Combinations of parts were not drawn.
 
-## In-game checks still needed
+## In-game results
 
-With CE Armory alone, then again after a restart:
+Tested on 2026-12-26 on RimWorld 1.7.5041 with Combat Extended 17.8.0.0, ModularWeapons 2 and CE Armory, using a package built from commit `a658c9a` (SHA-256 `6358c5cd9298b4f7a677e6856eb581a8ea5bc31fdf73945861dd2b622da01e2c`). All 35 weapons of batches 1 to 3 were tested together, in a separate save folder and with a temporary test mod that is not part of the package. The final part of the check ran with all three add-ons. Work ran from 22:23 to 22:41 (UTC+9), with 15 game starts between 22:25 and 22:40.
 
-- [ ] The game starts without errors from these patches, and all 16 weapons appear.
-- [ ] Fit and remove every part. Check placement on the ground, in the hand and in the workbench window, and check the icon size.
-- [ ] Mass, range, warmup, sound and recoil change with the parts and return to normal without them.
-- [ ] Look at combinations that share space: side device with bayonet or suppressor on the M1903, and side device with grip or bipod.
-- [ ] Each weapon fires in every fire mode with parts fitted.
-- [ ] M1903, both Henrys, Winchester 1886, KS-23 and sawed-off shotgun: interrupt a reload, change ammunition, and open the workbench with a partial load. The rounds must come back once.
-- [ ] Sawed-off shotgun: count the casings dropped on reload.
-- [ ] M7: fit the launcher and the shotgun in turn. Switch barrels, load, fire, and open the workbench with both barrels loaded. Then check the bipod.
-- [ ] Bipod on the AVB-7.62, SR-25, M1903, M1917, M1 Garand, Mosin-Nagant and MosqueFAL: deploying and closing it changes range, warmup and recoil once.
-- [ ] After a restart, the weapons keep their parts, partial loads, selected barrel and deployed bipod.
+**Every check listed here passed, and no weapon, part or position had to be changed.**
+| Check | Result |
+| --- | --- |
+| Startup | No errors from these patches. All 16 weapons appear once |
+| Parts | Every part fits and comes off. Mass, bulk, sight efficiency and the other changed stats move by the part's value and return. Range, warmup, sound and recoil match too |
+| Firing | Every weapon fired in every fire mode, with each part fitted alone |
+| Recoil | Measured on the shot itself. All 16 weapons match the table above, plain and with the lowest-recoil parts. No other combination goes lower |
+| Workbench | A partial load comes back exactly once. Opening it again returns nothing more |
+| One-at-a-time reload | M1903, both Henrys, Winchester 1886, KS-23 and sawed-off shotgun: an interrupted reload keeps the loaded rounds and resumes. Changing ammunition returns the old rounds, with and without parts |
+| Sawed-off casings | 2 on each reload, none on firing. CE always drops a full magazine's worth, even for a partial reload, so interrupting and resuming gives 4 |
+| M7 launcher and shotgun | Each selects, loads, fires and switches back. With 0 to 20 rounds in the rifle and 0 or 1 in the other barrel, the workbench returned both exactly once, with either barrel selected |
+| M7 and the seven `Mid` weapons, bipod | One button. Deploying and closing changes range, warmup and recoil once. Deployed recoil is ×0.70 on the M7 and ×0.595 with a brake on the others. No bipod remains after removing the part |
+| Restart | Parts, partial loads, selected barrel and deployed bipods were kept, for carried weapons and weapons on the ground |
+| NPCs and battle | 3,600 generated pawns included carriers of every weapon, all loaded and without parts. A 900-tick battle had no errors. Only some of the weapons fired in it |
+| All three add-ons | Parts, workbench, firing and the recoil table repeated without failures |
 
-With all three add-ons, repeat a short check of parts, firing and the workbench.
+### Appearance
+
+Three full combinations of each weapon were inspected in the workbench window, on the ground and in the hand, facing three ways. No part is detached or clearly misplaced, and icons keep their original size.
+
+- **M1903:** the side device stays clear of the bayonet and suppressor. The flashlight touches the lower edge of the scope, as the previews showed.
+- **Barrett M82A2:** the side device sits between the sight and the front grip and covers a little of both. Both remain recognizable.
+- **M7:** the launcher and shotgun hang below the handguard and do not cover the side device.
+
+### Failures and causes
+
+All failures came from the test, not from the mod:
+
+- **Bipod button:** the first run looked for the button only among the weapon's own buttons. CE adds it through the pawn. The corrected run found exactly one button on every weapon.
+- **After the restart:** some weapons did not fire a second time, and different ones each run. Other colonists from the save had walked into the line of fire, so CE held the shot. With the others kept away, the only two failures left were AKS-74U rifles with colonists still in the line. Both rifles had fired in an earlier load of the same save.
+- **Carriers missing after the restart:** in the first save for the M7, the fitted bipods and the FightLite MCR, four weapons were gone and others did not fire. The log shows bites, so wild animals had most likely attacked the carriers. In a new save without other pawns, all 33 weapons were kept and fired.
+
+### Not tested
+
+- Sounds were checked by definition only. Nobody listened to them.
+- Every pair of parts. Three full combinations were looked at on each weapon, and each part was checked alone.
+- Long play, other mods, and multiplayer.
