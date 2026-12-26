@@ -41,9 +41,9 @@ The Long mount also accepts the sniper scope and the ultratech FCS. The Governor
 
 Checked on 2026-12-26 with the versions listed in the pilot notes. `check_package.py` passed with 3 weapons for CE alone, 10 with CE Attachments, 19 with CE Guns and 26 with both. The preview drew every single-part combination for the 15 weapons with no disconnected layers. It leaves out the five underbarrel parts that the upstream patch removes. The sheets were also inspected by eye.
 
-## Pending
+## In-game results
 
-Nothing here has been run in the game. Test these weapons only after the ten Phase 1 weapons and the AKM pass. For each one, check its size, slots, ammo and reloading, fire and aim modes, and save/load. On weapons with an underbarrel slot, also fit and remove each part type, deploy the bipod, and fire, switch and reload the MCX launcher and shotgun. Confirm that every muzzle part suits the weapon in play.
+All 15 weapons passed on 2026-12-26, with CE Guns alone and with both add-ons. See [In-game results](03-in-game-results.md).
 
 ## Bipod and part effects
 
@@ -53,13 +53,13 @@ In CE 17.8.0.0, `BipodComp` rebuilds a weapon's primary verb from its definition
 
 Two results differ from CE on MW2 weapons. The multipliers for a stowed bipod apply as soon as the weapon is unequipped or refitted, not only after the next move. When bipod mechanics are disabled in the CE settings, no multipliers apply.
 
-A test program outside the game called the installed CE methods with the patches applied. It covered moving, deploying, closing, unequipping, spawning, loading, refitting and switching barrels, on placeholder weapons with fixed MW2 values. All cases passed, and most of them failed with the new patches removed. The full game flow has not been run. Check in the game:
+A test program outside the game called the installed CE methods with the patches applied. It covered moving, deploying, closing, unequipping, spawning, loading, refitting and switching barrels, on placeholder weapons with fixed MW2 values. All cases passed, and most of them failed with the new patches removed. The same cases then passed in the game:
 
-- [ ] FN FAL with a sniper scope and suppressor: range, warmup and firing sound stay the same after moving while drafted and after dropping and picking up the rifle.
-- [ ] FN FAL with a bipod: range, recoil and warmup change once when it deploys and return when it closes. Repeat after save/load with the bipod deployed.
-- [ ] M249 or M60, whose bipods are native: the same checks, with and without a sight.
-- [ ] MCX with the launcher selected: range, warmup and sound stay those of the launcher after moving, dropping, and save/load. Switching back restores the rifle's values.
-- [ ] Vanilla M16A4 (`Gun_AssaultRifle`): fit a bipod and the launcher in turn, and repeat the bipod and launcher checks.
-- [ ] A CE weapon with a native bipod and no MW2 slots: unchanged behavior.
+- [x] FN FAL with a sniper scope and suppressor: range, warmup and firing sound stay the same after moving while drafted and after dropping and picking up the rifle.
+- [x] FN FAL with a bipod: range, recoil and warmup change once when it deploys and return when it closes. Repeat after save/load with the bipod deployed.
+- [x] M249 or M60, whose bipods are native: the same checks, with and without a sight.
+- [x] MCX with the launcher selected: range, warmup and sound stay those of the launcher after moving, dropping, and save/load. Switching back restores the rifle's values.
+- [x] Vanilla M16A4 (`Gun_AssaultRifle`): fit a bipod and the launcher in turn, and repeat the bipod and launcher checks.
+- [x] A CE weapon with a native bipod and no MW2 slots: unchanged behavior.
 
-The other 12 weapons are not included: three flintlocks, the RPG-7, the Milkor MGL, six charge weapons and the flamethrower. Their part choices and special behavior need the in-game results first.
+The other 12 weapons are not included: three flintlocks, the RPG-7, the Milkor MGL, six charge weapons and the flamethrower. Their part choices and special behavior come next.

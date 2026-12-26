@@ -29,9 +29,6 @@ Checked on 2026-12-26 against the installed RimWorld 1.7.5041 rev1065, CE 17.8.0
 - Applying the patch to the installed CE Guns XML changed only `graphicData` and `comps`. The existing ammo and fire-mode components were unchanged.
 - The preview drew 14 AKM variants with no disconnected layers. No variant of the ten Phase 1 weapons is disconnected after the scale change. All sheets were also inspected by eye.
 
-## Pending in-game checks
+## In-game results
 
-Nothing in this slice has been run in the game. The installed game will move to the stable branch first, so rebuild the DLL against it and repackage before testing. Test the packaged ZIP in this order and fix any failure in the first group before adding weapons.
-
-1. CE Guns disabled: startup log, then the ten Phase 1 weapons at the workbench, including fitting, removal and save/load. Seven of them have new part scales and sight offsets, so inspect their placement again. Check icon sizes on the M16A4-GL, Savage 2400 and TP-82, where CE Attachments now sets `uiIconScale`. The Phase 1 mounts do not accept bipods, so check bipod recoil and warmup on a weapon that does, such as the vanilla assault rifle. CE 17.8 applies those penalties differently.
-2. CE Guns enabled, with and without CE Attachments: startup log, then the AKM's size on the ground, in hand and as an icon, all three slots, ammo switching and reloading, fire and aim modes, and save/load of a customized rifle.
+The checks planned here passed on 2026-12-26. [In-game results](03-in-game-results.md) lists the configurations, the two defects fixed along the way and what remains unchecked.
