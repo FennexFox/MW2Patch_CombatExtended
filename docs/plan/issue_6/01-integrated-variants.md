@@ -41,11 +41,18 @@ Values come from the installed definitions on 2026-12-26 (CE 17.8.0.0, CE Attach
 | Bulk | 10.03 + 1.47 = 11.50 | 11.50 |
 | Recoil | 1.50 × 0.84 = 1.26 | 1.26 |
 | Launcher ammo, range, warmup | 40x46 mm, 35, 0.55 | Same |
+| Launcher magazine, reload, recoil, projectile | 1, 3 s, 2.51, 40x46 mm HE | Same |
+| Rifle sway, spread, cooldown, warmup, range | 1.33, 0.07, 0.36, 1.1, 55 | Same |
 | Ticks between burst shots | 4 | 6 |
-| Steel / components | 85 / 7 | 75 / 7 |
+| Steel / components / chemfuel | 85 / 7 / 10 | 75 / 7 / 15 |
 | Launcher shot spread | 0.16 override | Rifle's 0.07 |
+| Launcher's default NPC aim mode | Snapshot | Aimed shot |
+| Work to make | 30000, plus fitting the part | 32000 |
+| Research | Precision rifling, plus mortars for the part | Precision rifling |
 
-Accept the last three differences. The base rifle keeps CE's own rate of fire, and the part keeps its upstream price and spread.
+The table was rechecked against the installed definitions before implementation. The first version left out chemfuel, work, research and the aim mode.
+
+Accept the differences from the rate of fire down. The base rifle keeps CE's own rate of fire, and the part keeps its upstream price, spread and research. NPCs never select the launcher (see [NPCs](#npcs)), so its default aim mode does not matter to them. The research requirement is the one change a player will notice: a launcher rifle now needs mortars.
 
 | AKM | `CE_Gun_AKM` | `CE_Gun_AKMGL` | GP-25 part |
 | --- | --- | --- | --- |
@@ -54,6 +61,11 @@ Accept the last three differences. The base rifle keeps CE's own rate of fire, a
 | Sway | 1.21 | 1.36 | +0.15 |
 | Recoil | 1.87 | 1.55 | about −0.17 (factor) |
 | Steel / components | 45 / 5 | 75 / 7 | 30 / 2 |
+| Cooldown | 0.37 | 0.36 | None |
+| Work to make | 27000 | 28000 | Fitting the part |
+| Research | Precision rifling | Precision rifling | Mortars |
+
+The rifle's shot spread is 0.09 in both definitions, so the launcher needs no override to match. The last three rows are accepted. The part requires mortars because `Underbarrel_UBGL_Frag` does.
 
 The AKM and AKM-GL sprites have the same outline apart from the launcher.
 
