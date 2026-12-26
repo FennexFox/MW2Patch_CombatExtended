@@ -64,6 +64,12 @@
           </li>
         </value>
       </li>
+      <li Class="PatchOperationAddModExtension">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_KSG"]</xpath>
+        <value>
+          <li Class="MW2Patch_CombatExtended.SharedBarrelExtension"/>
+        </value>
+      </li>
     </operations>
   </Operation>
 </Patch>

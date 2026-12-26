@@ -38,7 +38,7 @@ CE reads the weapon's own settings each time it switches modes, so it picks up t
 
 ### Which weapons it can affect
 
-A weapon must have an MW2 component and a CE second barrel with `oneAmmoHolder` in its own definition. In this package, that is only the BAR. The KSG, the launcher rifles and barrels that a part adds do not take the new path. CE's compatibility patches set `oneAmmoHolder` on many weapons from other mods. If one of them gets MW2 slots later, the fix will apply to it as well.
+A weapon must have an MW2 component and a CE second barrel with `oneAmmoHolder` in its own definition. In this package, that is only the BAR. The launcher rifles and barrels that a part adds do not take the new path. The KSG was added later: its second magazine feeds the same barrel, so `shared_barrel` in the weapon table marks it with `SharedBarrelExtension`. CE's compatibility patches set `oneAmmoHolder` on many weapons from other mods. If one of them gets MW2 slots later, the fix will apply to it as well.
 
 ### Values (calculated)
 

@@ -41,6 +41,9 @@ RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
 # Disposable launchers, which stack in CE. Only these may change stackLimit, and only to 1.
 SINGLE_ITEMS = {"CE_DisposableRocketLauncher", "CE_ATFour"}
 STACK_COMP = "MW2Patch_CombatExtended.CompM72StackCompatibility"
+# Weapons whose second CE barrel is a second magazine for the main barrel. Only these get the marker.
+SHARED_BARRELS = {"CE_Gun_KSG"}
+SHARED_BARREL = "MW2Patch_CombatExtended.SharedBarrelExtension"
 
 
 def package_id(mod):
@@ -121,6 +124,11 @@ def apply(defs, operation):
     target, values = targets[0], [deepcopy(node) for node in operation.find("value")]
     if kind == "PatchOperationAdd":
         target.extend(values)
+    elif kind == "PatchOperationAddModExtension":
+        extensions = target.find("modExtensions")
+        if extensions is None:
+            extensions = ET.SubElement(target, "modExtensions")
+        extensions.extend(values)
     elif kind == "PatchOperationReplace":
         parent = next(node for node in defs.iter() if target in list(node))
         index = list(parent).index(target)
@@ -311,10 +319,16 @@ def check_weapon(before, after, mounts, has_texture):
     """Yield every problem with one patched weapon."""
     name = before.findtext("defName")
     single = name in SINGLE_ITEMS
-    allowed = {"graphicData", "comps"} | ({"stackLimit"} if single else set())
+    allowed = {"graphicData", "comps", "modExtensions"} | ({"stackLimit"} if single else set())
     for tag in sorted({node.tag for node in (*before, *after)} - allowed):
         if canonical(before.find(tag)) != canonical(after.find(tag)):
             yield f"changes {tag}"
+    old, new = (node.findall("modExtensions/li") for node in (before, after))
+    markers = [e for e in new if e.get("Class") == SHARED_BARREL]
+    if [canonical(e) for e in old] != [canonical(e) for e in new if e not in markers]:
+        yield "changes a native mod extension"
+    if len(markers) != (name in SHARED_BARRELS):
+        yield f"has {len(markers)} shared barrel markers instead of {int(name in SHARED_BARRELS)}"
     old, new = (node.findall("comps/li") for node in (before, after))
     if [canonical(c) for c in old] != [canonical(c) for c in new[:len(old)]]:
         yield "changes a native component"

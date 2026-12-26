@@ -73,7 +73,7 @@ CE gives it `CompUnderBarrel` with `oneAmmoHolder`, so both modes use one magazi
 
 **Test:** switch modes with parts fitted, with full, partial and empty magazines. Compare range, warmup, sound, burst and rate of fire in both. Open the workbench in each mode and count the returned rounds. Save and restart in slow mode. Repeat barrel switching on the KSG and MCX, because they share this code.
 
-The KSG's second tube also ignores these effects by the same code. That is existing behavior, so this plan leaves it alone.
+The KSG's second tube also ignores these effects by the same code. That is existing behavior, so this plan leaves it alone. It was fixed later; see [the BAR fix](06-special-weapons.md#which-weapons-it-can-affect).
 
 ### AK-74 GL
 

@@ -34,7 +34,7 @@ UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD
                      "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
                      "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
 WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
-               "underbarrel", "stock", "rotation", "single_item"}
+               "underbarrel", "stock", "rotation", "single_item", "shared_barrel"}
 SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
              "underbarrel": {"mount", "adapter", "at"}, "stock": {"mount", "at"}}
 
@@ -114,6 +114,13 @@ def patch_xml(weapon, table):
         </value>
       </li>
 """ if single else ""
+    shared_barrel = f"""
+      <li Class="PatchOperationAddModExtension">
+        <xpath>{target}</xpath>
+        <value>
+          <li Class="MW2Patch_CombatExtended.SharedBarrelExtension"/>
+        </value>
+      </li>""" if weapon.get("shared_barrel", False) else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- {MARKER}{table}. Do not edit. -->
 <Patch>
@@ -153,7 +160,7 @@ def patch_xml(weapon, table):
             </partsMounts>
           </li>{comps}
         </value>
-      </li>
+      </li>{shared_barrel}
     </operations>
   </Operation>
 </Patch>

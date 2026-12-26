@@ -40,12 +40,12 @@ namespace MW2Patch_CombatExtended {
                 if (Math.Abs(magazineSizeMultiplier) > 0.0001f) {
                     builder.Append("CE_MagazineSize".Translate());
                     builder.Append(" ");
-                    if (magazineSizeOffset > 0) {
+                    if (magazineSizeMultiplier > 0) {
                         builder.Append("<color=\"green\">+");
                     } else {
                         builder.Append("<color=\"red\">");
                     }
-                    builder.Append((magazineSizeOffset * 100f).ToString());
+                    builder.Append((magazineSizeMultiplier * 100f).ToString("0.##"));
                     builder.Append("%</color>");
                     yield return (builder.ToString(), CE_StatDefOf.MagazineCapacity.displayPriorityInCategory);
                     builder.Clear();
