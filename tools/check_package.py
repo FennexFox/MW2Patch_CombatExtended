@@ -21,11 +21,21 @@ DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
 CORE_PATCHES = "Common/Patches/Weapons/CECore/"
 MOUNT = "ModularWeapons2.ModularPartsMountDef"
 PART = "ModularWeapons2.ModularPartsDef"
+PRESET = "ModularWeapons2.GunsmithPresetDef"
 MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
 BIPOD = "CombatExtended.CompProperties_BipodComp"
 UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
 # CE components needed by the parts that each underbarrel mount accepts.
-MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL}}
+MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL},
+               "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}}
+# MW2 parts that the upstream patch turns into CE launchers.
+LAUNCHERS = {"Underbarrel_UBGL_Frag"}
+# New mounts that must accept exactly the parts of another mount plus the listed ones.
+MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
+# Core definitions that this fork refers to.
+CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
+# Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
+RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
 # Top-level nodes a weapon patch may change besides graphicData and comps.
 EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
 
@@ -90,31 +100,143 @@ def apply(defs, operation):
         raise ValueError(f"unsupported operation {kind}")
 
 
+def patch_order(name):
+    """Sort patch files as RimWorld does: shallow folders first, then by name."""
+    return name.count("/"), name.lower().split("/")
+
+
+def check_recoil(part):
+    """Yield a problem if a launcher part does not reduce the recoil that CE fires with."""
+    factors = part.find("effects/statFactors")
+    recoil = None if factors is None else factors.findtext("Recoil")
+    if recoil is None or factors.find("CE_RangedWeapon_RecoilMultiplier") is not None:
+        yield f"{part.findtext('defName')} does not change the Recoil stat that CE fires with"
+        return
+    try:
+        reduces = -1 < float(recoil) < 0
+    except ValueError:
+        reduces = False
+    if not reduces:
+        yield f"{part.findtext('defName')} has a Recoil factor of {recoil}, which does not reduce recoil"
+
+
+def check_part_patches(defs, archive, own):
+    """Yield problems with this fork's patches to parts that the upstream patch also changes."""
+    names = [name for name in archive.namelist()
+             if name.startswith("Common/Patches/Parts/") and name.endswith(".xml")]
+    for name in sorted(names, key=patch_order):
+        for operation in ET.fromstring(archive.read(name)):
+            try:
+                apply(defs, operation)
+            except (AttributeError, StopIteration, TypeError, ValueError) as error:
+                # The upstream patches use operations that this script does not model.
+                if name in own:
+                    yield f"{name}: {error}"
+    for name in sorted(LAUNCHERS):
+        part = defs.find(f"{PART}[defName='{name}']")
+        if part is None:
+            yield f"{name} is missing from MW2"
+        else:
+            yield from check_recoil(part)
+
+
+def active_nodes(root, active):
+    """Return the definitions in a file whose MayRequire mods are all active."""
+    return [node for node in root
+            if {name.strip().lower() for name in node.get("MayRequire", "").split(",") if name.strip()} <= active]
+
+
+def accepted_parts(nodes):
+    """Return the names of the parts that each mount accepts."""
+    mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
+    parts = {}
+    for node in nodes:
+        if node.tag == PART:
+            parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
+
+    def collect(mount, seen=()):
+        if mount not in mounts or mount in seen:
+            yield f"unknown or circular mount {mount}"
+            return
+        yield from parts.get(mount, set())
+        for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
+            yield from collect(child.text, (*seen, mount))
+    return {mount: set(collect(mount)) for mount in mounts}
+
+
+def weapon_mounts(weapon, node, patches):
+    """Return a weapon's mounts from its own definition and the packaged upstream patches."""
+    mounts = {mount.text for mount in node.iterfind(".//partsMounts/li/mountDef")}
+    for patch in patches:
+        for operation in patch.iter():
+            if f'defName="{weapon}"' in operation.findtext("xpath", ""):
+                mounts |= {mount.text for mount in operation.iterfind("value//partsMounts/li/mountDef")}
+    return mounts
+
+
+def check_presets(presets, weapons, parts, patches):
+    """Yield problems with the NPC presets."""
+    for preset in presets:
+        name, weapon = preset.findtext("defName"), preset.findtext("weapon")
+        if weapon not in weapons:
+            yield f"{name} uses missing weapon {weapon}"
+            continue
+        mounts = weapon_mounts(weapon, weapons[weapon], patches)
+        for entry in preset.findall("requiredParts/li") + preset.findall("optionalParts/li"):
+            part, mount = entry.findtext("partsDef"), entry.findtext("attachMountDef")
+            if mount not in mounts:
+                yield f"{name}: {weapon} has no mount {mount}"
+            elif part not in parts.get(mount, set()):
+                yield f"{name}: {mount} does not accept {part}"
+
+
+def check_retirement(name, before, after, weapons, presets, launchers, gifts):
+    """Yield problems with a fixed variant whose retirement patch is loaded."""
+    base = RETIRED[name]
+    retired = canonical(before) != canonical(after)
+    if retired != (base in weapons):
+        yield f"{name} is {'retired' if retired else 'still generated'} although {base} is {'' if base in weapons else 'not '}loaded"
+    if not retired:
+        return
+    if not any(preset.findtext("weapon") == base and part.text in launchers
+               for preset in presets for part in preset.iterfind("requiredParts/li/partsDef")):
+        yield f"{name} is retired but no preset gives {base} a launcher"
+    changed = {"recipeMaker", "weaponTags", "thingSetMakerTags", "relicChance", "tradeability"}
+    for tag in sorted({node.tag for node in (*before, *after)} - changed):
+        if canonical(before.find(tag)) != canonical(after.find(tag)):
+            yield f"{name} retirement changes {tag}"
+    for tag in ("recipeMaker", "weaponTags", "thingSetMakerTags"):
+        nodes = after.findall(tag)
+        if len(nodes) != 1 or len(nodes[0]) or nodes[0].get("Inherit") != "False":
+            yield f"{name} still has {tag}"
+    if after.find("recipeMaker").get("IsNull") != "True":
+        yield f"{name} still has a recipe"
+    if [node.text for node in after.findall("tradeability")] != ["Sellable"]:
+        yield f"{name} can be stocked by traders or cannot be sold"
+    if [node.text for node in after.findall("relicChance")] != ["0"]:
+        yield f"{name} can still be a relic"
+    if name not in gifts:
+        yield f"{name} can still be a visitor gift"
+
+
 def check_part_mounts(defs, native):
     """Yield problems after the MW2 part patches, including parts a mount stopped accepting."""
-    def accepted(nodes):
-        mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
-        parts = {}
-        for node in nodes:
-            if node.tag == PART:
-                parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
-
-        def collect(mount, seen=()):
-            if mount not in mounts or mount in seen:
-                yield f"unknown or circular mount {mount}"
-                return
-            yield from parts.get(mount, set())
-            for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
-                yield from collect(child.text, (*seen, mount))
-        return {mount: set(collect(mount)) for mount in mounts}
-
-    before, after = accepted(native), accepted(defs)
+    before, after = accepted_parts(native), accepted_parts(defs)
     for mount, parts in before.items():
         if after.get(mount) != parts:
             yield f"{mount} no longer accepts the same parts"
     for mount in after.keys() - before.keys():
         if not after[mount] or any(part.startswith("unknown") for part in after[mount]):
             yield f"{mount} accepts no parts or uses an unknown mount"
+        if mount in MOUNT_PARTS:
+            like, extra = MOUNT_PARTS[mount]
+            if after[mount] != after[like] | extra:
+                yield f"{mount} does not accept exactly {like}'s parts and {', '.join(sorted(extra))}"
+    # A part on an unlisted mount would silently never be offered.
+    known = {node.findtext("defName") for node in native}
+    for node in defs:
+        if node.tag == PART and node.findtext("defName") not in known and node.findtext("attachedTo") not in after:
+            yield f"{node.findtext('defName')} attaches to an unknown mount"
 
 
 def draw_size(node):
@@ -188,7 +310,8 @@ def check_archive(archive, assembly, upstream):
     sources = {p: ROOT / "packaging" / p for p in ("About/About.xml", "loadFolders.xml")}
     sources["LICENCE"] = ROOT / "LICENCE"
     for folder in ("Common", "CEAttachments", "CEGuns"):
-        sources |= {p.relative_to(ROOT).as_posix(): p for p in (ROOT / folder).rglob("*.xml")}
+        sources |= {p.relative_to(ROOT).as_posix(): p
+                    for pattern in ("*.xml", "*.png") for p in (ROOT / folder).rglob(pattern)}
     for name, path in sources.items():
         if name not in names or archive.read(name) != path.read_bytes():
             yield f"{name} is missing or differs from the repository"
@@ -208,6 +331,7 @@ def main():
     parser.add_argument("--upstream", type=Path, required=True, help="Original MW2_CE.zip from Alpha0.3.3")
     parser.add_argument("--assembly", type=Path, help="Built integration DLL",
                         default=ROOT / "MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll")
+    parser.add_argument("--core", type=Path, required=True, help="RimWorld Data/Core directory")
     parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
@@ -218,12 +342,19 @@ def main():
     addons = [args.attachments, args.guns]
     ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
+    core = [node for node in read_defs(args.core) if node.findtext("defName") in CORE_DEFS]
     problems = []
     with ZipFile(args.package) as archive:
         with ZipFile(args.upstream) as upstream:
             problems += check_archive(archive, args.assembly, upstream)
+            own = set(archive.namelist()) - set(upstream.namelist())
         names = set(archive.namelist())
         folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
+        upstream_patches = [ET.fromstring(archive.read(name)) for name in sorted(names)
+                            if name.startswith("Common/Patches/") and name.endswith(".xml")]
+        shared = ET.Element("Defs")
+        shared.extend(deepcopy(node) for node in defs[args.mw2] if node.tag == PART)
+        problems += check_part_patches(shared, archive, own)
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
         problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
         for folder, needs in folders:
@@ -246,17 +377,21 @@ def main():
                 texture_dirs = [folder / "Textures" for mod in mods for folder in content_dirs(mod)]
 
                 def has_texture(path):
-                    return any((folder / f"{path}.png").is_file() for folder in texture_dirs)
+                    return (any((folder / f"{path}.png").is_file() for folder in texture_dirs)
+                            or any(f"{folder}/Textures/{path}.png" in names for folder in loaded))
 
                 # Only weapon definitions are patched, so leave the rest out of the search.
                 targets = ET.Element("Defs")
                 targets.extend(deepcopy(node) for mod in mods[1:] for node in defs[mod]
                                if node.tag == "ThingDef" and node.find("defName") is not None)
+                targets.extend(deepcopy(core))
                 native = {node.findtext("defName"): deepcopy(node) for node in targets}
+                presets = []
                 for name in files:
                     try:
                         if "/Defs/" in name:
-                            part_defs.extend(ET.fromstring(archive.read(name)))
+                            for node in active_nodes(ET.fromstring(archive.read(name)), active):
+                                (presets if node.tag == PRESET else part_defs).append(node)
                     except ET.ParseError as error:
                         problems.append(f"{label}: {name}: {error}")
                 for name in part_patches + patches:
@@ -266,6 +401,13 @@ def main():
                     except (ValueError, ET.ParseError) as error:
                         problems.append(f"{label}: {name}: {error}")
                 problems += [f"{label}: {p}" for p in check_part_mounts(part_defs, part_native)]
+                own = [node for node in part_defs if node.findtext("defName") not in
+                       {native_node.findtext("defName") for native_node in part_native}]
+                problems += [f"{label}: {node.findtext('defName')} uses missing texture {path.text}"
+                             for node in own for path in node.iter("texPath") if not has_texture(path.text)]
+                problems += [f"{label}: {p}" for node in own
+                             if node.tag == PART and node.find("modExtensions/li/underBarrelProps") is not None
+                             for p in check_recoil(node)]
                 mounts = {node.findtext("defName") for node in part_defs if node.tag == MOUNT}
                 patched = [node for node in targets if canonical(node) != canonical(native[node.findtext("defName")])]
                 if len(patched) != len(patches):
@@ -274,7 +416,31 @@ def main():
                     weapon = node.findtext("defName")
                     problems += [f"{label}: {weapon} {p}"
                                  for p in check_weapon(native[weapon], node, mounts, has_texture)]
-                print(f"{label}: {len(patched)} weapons patched")
+                weapons = {node.findtext("defName"): node for node in targets if node.tag == "ThingDef"}
+                problems += [f"{label}: {p}" for p in
+                             check_presets(presets, weapons, accepted_parts(part_defs), upstream_patches)]
+                launchers = {node.findtext("defName") for node in part_defs if node.tag == PART
+                             and node.find("modExtensions/li/underBarrelProps") is not None} | LAUNCHERS
+                retired = []
+                for name in (name for name in files if "/Patches/Retirement/" in name):
+                    variant = Path(name).stem
+                    if variant not in RETIRED or variant not in weapons:
+                        problems.append(f"{label}: {name} does not name a loaded fixed variant")
+                        continue
+                    before = deepcopy(weapons[variant])
+                    try:
+                        for operation in ET.fromstring(archive.read(name)):
+                            apply(targets, operation)
+                    except (ValueError, ET.ParseError) as error:
+                        problems.append(f"{label}: {name}: {error}")
+                    gifts = {node.text for node in
+                             targets.iterfind("ThingSetMakerDef[defName='VisitorGift']//filter/disallowedThingDefs/li")}
+                    problems += [f"{label}: {p}" for p in
+                                 check_retirement(variant, before, weapons[variant], weapons, presets, launchers, gifts)]
+                    if canonical(before) != canonical(weapons[variant]):
+                        retired.append(variant)
+                print(f"{label}: {len(patched)} weapons patched, {len(presets)} NPC presets, "
+                      f"retired: {', '.join(retired) or 'none'}")
     for problem in problems:
         print("Problem: " + problem)
     if problems:

@@ -16,7 +16,8 @@ SCALES = {"long": 0.75, "handgun": 1}
 # entry is a sight without an adapter.
 ADAPTER_HEIGHT = {"Upward": 6 / 128, "Upward_Short": 6 / 128, "Upward_Bridge": 10 / 128, None: 3 / 128}
 # The same for underbarrel rails, measured to the top edge.
-RAIL_DEPTH = {"Downward": 5 / 128, "Downward_Short": 6 / 128, "Downward_Bridge": 10 / 128}
+# None is for mounts whose definition supplies the rail.
+RAIL_DEPTH = {"Downward": 5 / 128, "Downward_Short": 6 / 128, "Downward_Bridge": 10 / 128, None: 0}
 UNDERBARREL_COMP = ['<li Class="CombatExtended.CompProperties_UnderBarrel"/>']
 # Both components stay inactive until a part supplies its own settings.
 BIPOD_COMP = """<li Class="CombatExtended.CompProperties_BipodComp">
@@ -32,7 +33,8 @@ BIPOD_COMP = """<li Class="CombatExtended.CompProperties_BipodComp">
 </li>""".splitlines()
 # CE components needed by the parts that each underbarrel mount accepts.
 UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD_COMP,
-                     "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP}
+                     "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
+                     "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
 WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
                "underbarrel"}
 SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
@@ -75,7 +77,10 @@ def patch_xml(weapon):
     if under := weapon.get("underbarrel"):
         x, rail = under["at"]
         comps = UNDERBARREL_COMPS[under["mount"]]
-        mounts += mount_xml(under["mount"], x, rail - RAIL_DEPTH[under["adapter"]] * scale, scale, under["adapter"], -1)
+        adapter = under.get("adapter")
+        if (adapter is None) != (under["mount"] == "MountUnderbarrel_AK"):
+            raise ValueError("every underbarrel mount except MountUnderbarrel_AK needs an adapter")
+        mounts += mount_xml(under["mount"], x, rail - RAIL_DEPTH[adapter] * scale, scale, adapter, -1)
     if not mounts:
         raise ValueError("no slots")
     note = weapon.get("note", "")

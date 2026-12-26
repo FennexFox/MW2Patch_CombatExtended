@@ -16,7 +16,9 @@
 #            the adapter depth and adds the CE components that the mount's parts need.
 #            Short takes vertical grips, Mid adds the angled grip and bipod, and Long adds
 #            the launcher and shotgun. Weapons with a Bipod_ tag already have a CE bipod,
-#            so they can use Short only.
+#            so they can use Short only. MountUnderbarrel_AK (CE Guns) takes the GP-25 and
+#            everything that Mid does. It has no adapter entry because the mount adds the
+#            rail for grips itself.
 #
 # CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
 
@@ -117,6 +119,7 @@ type = "long"
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.041] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
 side = { at = [0.18, -0.012] }
+underbarrel = { mount = "MountUnderbarrel_AK", at = [0.15, -0.03] }
 
 [[weapon]]
 def = "CE_Gun_SWGovernor"
@@ -168,7 +171,7 @@ def = "CE_Gun_AKMSU"
 folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/AKMS-U"
 type = "long"
-note = "The underbarrel slot waits for the AK mount planned with the AKM-GL merge."
+note = "No underbarrel slot: the handguard has its own foregrip where a launcher or grip would go."
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.05, 0.038] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.395, 0.004] }
 side = { at = [0.2, 0.025] }

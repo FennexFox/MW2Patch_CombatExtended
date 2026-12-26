@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- MW2 picks evenly among the presets a pawn may use. Together these replace CE_Gun_AKMGL for NPCs. CE Attachments supplies the fixed variant. -->
+  <ModularWeapons2.GunsmithPresetDef MayRequire="CETeam.CombatExtendedAttachments">
+    <defName>MW2CE_Preset_AKM_Plain</defName>
+    <weapon>CE_Gun_AKM</weapon>
+    <optionalPartsCount>0</optionalPartsCount>
+  </ModularWeapons2.GunsmithPresetDef>
+
+  <!-- The tags are those of the fixed variant, so only pawns that could carry it get the launcher. -->
+  <ModularWeapons2.GunsmithPresetDef MayRequire="CETeam.CombatExtendedAttachments">
+    <defName>MW2CE_Preset_AKM_Launcher</defName>
+    <weapon>CE_Gun_AKM</weapon>
+    <weaponTags>
+      <li>Gun</li>
+      <li>IndustrialGunAdvanced</li>
+      <li>CE_AI_AR</li>
+    </weaponTags>
+    <requiredParts>
+      <li>
+        <partsDef>Underbarrel_GP25</partsDef>
+        <attachMountDef>MountUnderbarrel_AK</attachMountDef>
+      </li>
+    </requiredParts>
+    <optionalPartsCount>0</optionalPartsCount>
+  </ModularWeapons2.GunsmithPresetDef>
+</Defs>

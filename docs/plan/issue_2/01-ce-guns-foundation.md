@@ -6,7 +6,7 @@
 
 - `CE_Gun_AKM` is the pilot. Its receiver, barrel and handguard have the same outline as the AKM-GL sprite supported in Phase 1, so the muzzle and side-device offsets carry over.
 - The installed definition has no `drawSize`, so its effective size is 1. MW2 composites on a canvas twice the sprite size, so the patch sets 2.
-- The pilot has no underbarrel slot. The [integration plan](../issue_6/01-integrated-variants.md) merges the AKM-GL into the AKM and adds a GP-25 part with an AK-specific underbarrel mount. This reason applies only to the AK family. Adding a generic MW2 underbarrel mount now would mean changing the slot again.
+- The pilot had no underbarrel slot. The AKM received one with the consolidation. The [integration plan](../issue_6/01-integrated-variants.md) merges the AKM-GL into the AKM and adds a GP-25 part with an AK-specific underbarrel mount. This reason applies only to the AK family. Adding a generic MW2 underbarrel mount now would mean changing the slot again.
 
 ## Part scale
 

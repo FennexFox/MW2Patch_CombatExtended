@@ -29,7 +29,7 @@ The Long mount also accepts the sniper scope and the ultratech FCS. The Governor
 | Mini-14, SVD | Mid | The stock or handguard takes a clamp-on grip or bipod, but not a launcher. |
 | USAS-12 | Short | A bipod does not suit a short-range automatic shotgun. |
 | M249, M60 | Short | CE already gives them a bipod. |
-| AKMS-U | None | Waits for the AK mount in the [integration plan](../issue_6/01-integrated-variants.md). |
+| AKMS-U | None | The handguard has its own foregrip. See the [integration plan](../issue_6/01-integrated-variants.md#gp-25-and-ak-mount). |
 | SKS | None | The folding bayonet stows below the barrel. |
 | Winchester 94 | None | The magazine tube fills the space. |
 | S&W Governor | None | There is no rail below the barrel. |
