@@ -1,0 +1,22 @@
+# CE Armory batch 0. The fields are described in tools/weapons.toml.
+
+[[weapon]]
+def = "CE_Gun_AKTwelve"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/AK12"
+draw_size = 1.08
+type = "long"
+sight = { mount = "MountSight_Short", adapter = "Upward", at = [0.0, 0.135] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.075] }
+side = { at = [0.13, 0.07] }
+underbarrel = { mount = "MountUnderbarrel_AK", at = [0.12, 0.03] }
+
+[[weapon]]
+def = "CE_Gun_AK74GL"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/AK-74_GL"
+type = "long"
+note = "The CE GP-25 already occupies the underbarrel function and leaves no room for a bayonet."
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.05, 0.043] }
+muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.455, 0.002] }
+side = { at = [0.17, -0.005] }

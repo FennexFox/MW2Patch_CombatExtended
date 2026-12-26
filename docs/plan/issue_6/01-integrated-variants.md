@@ -169,7 +169,7 @@ The M16A4 accepts the launcher part in every configuration, and the AKM accepts 
 4. **NPCs.** Add the presets described [above](#npcs).
 5. **Retirement patch.** For the fixed variant, remove the recipe, the pawn weapon tags and the reward tags, and stop traders from stocking it while keeping it sellable. Make the AKM-GL patch conditional on `CE_Gun_AKM` being defined.
 
-Keep the part and mount in the CE Guns content, and the retirement patches in the CE Attachments content.
+Keep the part and mount in the CE Guns content, and the retirement patches in the CE Attachments content. The part and mount later moved, unchanged, to a folder that also loads with CE Armory; see its [foundation](../issue_3/02-foundation.md#load-folders).
 
 ## Static results
 

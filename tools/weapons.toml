@@ -1,4 +1,6 @@
 # Source of the generated weapon patches. After editing, run: python tools/generate_weapons.py
+# This table holds the CE, CE Attachments and CE Guns weapons. Each batch of CE Armory weapons has
+# its own table in tools/weapons/, with the same fields.
 #
 # folder     Package folder that receives the patch.
 # file       Patch file name. Defaults to the defName.
@@ -7,6 +9,10 @@
 # type       "long" draws parts at 0.75. "handgun" draws them at 1.
 # scale      Optional override of the scale that the type implies.
 # note       Optional XML comment on why the slots were chosen.
+# rotation   Clockwise angle of the parts, for a sprite that is drawn at an angle. Use the
+#            negative of the weapon's own equippedAngleOffset. Only muzzle and side support it.
+# single_item  true for a weapon that stacks. The patch sets its stack limit to 1, because each
+#            modular weapon stores its own parts, and splits the stacks in older saves.
 #
 # Positions are fractions of the sprite width from its center, with y pointing up.
 # sight.at   Where the bottom of the sight rail rests. The generator adds the adapter height.
@@ -16,12 +22,12 @@
 #            the adapter depth and adds the CE components that the mount's parts need.
 #            Short takes vertical grips, Mid adds the angled grip and bipod, and Long adds
 #            the launcher and shotgun. Weapons with a Bipod_ tag already have a CE bipod,
-#            so they can use Short only. MountUnderbarrel_AK (CE Guns) takes the GP-25 and
+#            so they can use Short only. MountUnderbarrel_AK takes the GP-25 and
 #            everything that Mid does. It has no adapter entry because the mount adds the
 #            rail for grips itself.
 # stock.at   Center of the stock, which is drawn behind the weapon.
 #
-# CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
+# CE_DisposableRocketLauncher.xml is written by hand. It is older than single_item.
 
 [[weapon]]
 def = "CE_FlareGun"

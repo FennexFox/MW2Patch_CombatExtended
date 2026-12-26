@@ -23,6 +23,7 @@
     <li>CETeam.CombatExtended</li>
     <li>CETeam.CombatExtendedAttachments</li>
     <li>CETeam.CombatExtendedGuns</li>
+    <li>CETeam.CombatExtendedArmory</li>
   </loadAfter>
-  <description>Use ModularWeapons 2 workbench parts on Combat Extended weapons. Combat Extended Attachments and Combat Extended Guns are optional.</description>
+  <description>Use ModularWeapons 2 workbench parts on Combat Extended weapons. Combat Extended Attachments, Combat Extended Guns and Combat Extended Armory are optional.</description>
 </ModMetaData>

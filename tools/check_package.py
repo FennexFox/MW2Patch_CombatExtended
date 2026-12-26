@@ -7,6 +7,7 @@ upstream patches, XML inheritance and C# behavior are not covered.
 
 import argparse
 import hashlib
+import re
 import sys
 from copy import deepcopy
 from itertools import combinations
@@ -14,11 +15,9 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from package_mod import UPSTREAM_SHA256
+from package_mod import DLL, FOLDERS, ROOT, UPSTREAM_SHA256
 
 
-ROOT = Path(__file__).resolve().parents[1]
-DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
 CORE_PATCHES = "Common/Patches/Weapons/CECore/"
 MOUNT = "ModularWeapons2.ModularPartsMountDef"
 PART = "ModularWeapons2.ModularPartsDef"
@@ -39,8 +38,9 @@ IGNORED_RECOIL = "CE_RangedWeapon_RecoilMultiplier"
 CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
 # Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
 RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
-# Top-level nodes a weapon patch may change besides graphicData and comps.
-EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
+# Disposable launchers, which stack in CE. Only these may change stackLimit, and only to 1.
+SINGLE_ITEMS = {"CE_DisposableRocketLauncher", "CE_ATFour"}
+STACK_COMP = "MW2Patch_CombatExtended.CompM72StackCompatibility"
 
 
 def package_id(mod):
@@ -75,6 +75,28 @@ def find(defs, xpath):
     if not xpath.startswith("/Defs/"):
         raise ValueError(f"unsupported xpath {xpath}")
     return defs.findall(xpath.removeprefix("/Defs/"))
+
+
+def loaded_files(names, folders):
+    """Return the packaged files that RimWorld loads from these folders, in its order, and those it skips.
+
+    It reads the last folder in loadFolders.xml first, and skips a file whose path inside its
+    folder it has already read from another one.
+    """
+    loaded, skipped = {}, []
+    for folder in reversed(folders):
+        inside = [name.removeprefix(folder + "/") for name in names if name.startswith(folder + "/")]
+        for path in sorted(inside, key=patch_order):
+            if path.lower() in loaded:
+                skipped.append((f"{folder}/{path}", loaded[path.lower()]))
+            else:
+                loaded[path.lower()] = f"{folder}/{path}"
+    return list(loaded.values()), skipped
+
+
+def patch_targets(archive, name):
+    """Return the weapons that a patch file names."""
+    return set(re.findall(r'/Defs/ThingDef\[defName="([^"]+)"\]', archive.read(name).decode("utf-8")))
 
 
 def apply(defs, operation):
@@ -268,6 +290,11 @@ def check_part_mounts(defs, native):
             like, extra = MOUNT_PARTS[mount]
             if after[mount] != after[like] | extra:
                 yield f"{mount} does not accept exactly {like}'s parts and {', '.join(sorted(extra))}"
+    # A patch that is applied twice leaves two copies of a field.
+    for node in defs:
+        tags = [child.tag for child in node]
+        for tag in sorted({tag for tag in tags if tags.count(tag) > 1}):
+            yield f"{node.findtext('defName')} has more than one {tag}"
     # A part on an unlisted mount would silently never be offered.
     known = {node.findtext("defName") for node in native}
     for node in defs:
@@ -283,13 +310,19 @@ def draw_size(node):
 def check_weapon(before, after, mounts, has_texture):
     """Yield every problem with one patched weapon."""
     name = before.findtext("defName")
-    allowed = {"graphicData", "comps"} | EXTRA_CHANGES.get(name, set())
+    single = name in SINGLE_ITEMS
+    allowed = {"graphicData", "comps"} | ({"stackLimit"} if single else set())
     for tag in sorted({node.tag for node in (*before, *after)} - allowed):
         if canonical(before.find(tag)) != canonical(after.find(tag)):
             yield f"changes {tag}"
     old, new = (node.findall("comps/li") for node in (before, after))
     if [canonical(c) for c in old] != [canonical(c) for c in new[:len(old)]]:
         yield "changes a native component"
+    if single and [node.text for node in after.findall("stackLimit")] != ["1"]:
+        yield f"has stack limit {after.findtext('stackLimit')}, but each modular weapon needs its own item"
+    stack_comps = sum(c.findtext("compClass") == STACK_COMP for c in new)
+    if stack_comps != single:
+        yield f"has {stack_comps} components that split old stacks instead of {int(single)}"
     if after.findtext("graphicData/graphicClass") != "ModularWeapons2.Graphic_UniqueByComp":
         yield "does not use the MW2 graphic class"
     if any(abs(a - 2 * b) > 0.001 for a, b in zip(draw_size(after), draw_size(before))):
@@ -309,6 +342,11 @@ def check_weapon(before, after, mounts, has_texture):
             yield f"uses unknown mount {mount}"
         if used.count(mount) > 1:
             yield f"repeats mount {mount}"
+    # A sprite drawn at an angle is turned back by equippedAngleOffset in the hand.
+    angle = -float(before.findtext("equippedAngleOffset", "0"))
+    for node in modular[0].findall("partsMounts/li"):
+        if float(node.findtext("rotation", "0")) != angle:
+            yield f"rotates {node.findtext('mountDef')} by {node.findtext('rotation', '0')} instead of {angle + 0.0:g}"
     needed = set().union(*(MOUNT_COMPS.get(mount, set()) for mount in used))
     added = [c.get("Class") for c in new[len(old):] if c.get("Class") in (BIPOD, UNDERBARREL)]
     if sorted(added) != sorted(needed):
@@ -345,14 +383,14 @@ def check_archive(archive, assembly, upstream):
                 yield f"{name}: {error}"
     sources = {p: ROOT / "packaging" / p for p in ("About/About.xml", "loadFolders.xml")}
     sources["LICENCE"] = ROOT / "LICENCE"
-    for folder in ("Common", "CEAttachments", "CEGuns"):
+    for folder in FOLDERS:
         sources |= {p.relative_to(ROOT).as_posix(): p
                     for pattern in ("*.xml", "*.png") for p in (ROOT / folder).rglob(pattern)}
     for name, path in sources.items():
         if name not in names or archive.read(name) != path.read_bytes():
             yield f"{name} is missing or differs from the repository"
     for name in names:
-        if name.startswith((CORE_PATCHES, "CEAttachments/", "CEGuns/")) and name not in sources:
+        if name.startswith((CORE_PATCHES, *(f"{folder}/" for folder in FOLDERS if folder != "Common"))) and name not in sources:
             yield f"{name} is not in the repository"
     for name in upstream.namelist():
         if name.endswith("/") or name == DLL or name in sources:
@@ -372,10 +410,11 @@ def main():
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
     parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
+    parser.add_argument("--armory", type=Path, required=True, help="CE Armory mod directory")
     args = parser.parse_args()
     if hashlib.sha256(args.upstream.read_bytes()).hexdigest() != UPSTREAM_SHA256:
         parser.error("Expected the original Alpha0.3.3 release archive.")
-    addons = [args.attachments, args.guns]
+    addons = [args.attachments, args.guns, args.armory]
     ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
     core = [node for node in read_defs(args.core) if node.findtext("defName") in CORE_DEFS]
@@ -397,14 +436,20 @@ def main():
             if not any(name.startswith(folder + "/") for name in names):
                 problems.append(f"loadFolders.xml names missing folder {folder}")
             problems += [f"loadFolders.xml names unknown mod {i}" for i in needs - set(ids.values())]
+        listed = [folder for folder, _ in folders]
+        problems += [f"loadFolders.xml lists {folder} twice" for folder in sorted(set(listed)) if listed.count(folder) > 1]
+        problems += [f"loadFolders.xml never loads {folder}"
+                     for folder in sorted({name.split("/")[0] for name in names if "/" in name} - {"About", *listed})]
         for count in range(len(addons) + 1):
             for chosen in combinations(addons, count):
                 mods = [args.mw2, args.ce, *chosen]
                 active = {ids[mod] for mod in mods}
                 label = "CE" + "".join(" + " + ids[mod].rsplit(".", 1)[-1] for mod in chosen)
                 loaded = [folder for folder, needs in folders if not needs or needs & active]
-                files = sorted(name for name in names if name.endswith(".xml")
-                               and (name.startswith(CORE_PATCHES) or name.split("/")[0] in set(loaded) - {"Common"}))
+                present, skipped = loaded_files(names, loaded)
+                problems += [f"{label}: {name} is hidden by {other}" for name, other in skipped]
+                files = [name for name in present if name.endswith(".xml")
+                         and (name.startswith(CORE_PATCHES) or not name.startswith("Common/"))]
                 patches = [name for name in files if "/Patches/Weapons/" in name]
                 part_patches = [name for name in files if "/Patches/Parts/" in name]
                 part_native = [node for node in defs[args.mw2] if node.tag in (MOUNT, PART)]
@@ -422,12 +467,20 @@ def main():
                                if node.tag == "ThingDef" and node.find("defName") is not None)
                 targets.extend(deepcopy(core))
                 native = {node.findtext("defName"): deepcopy(node) for node in targets}
+                # A weapon in this configuration must not have its patch in a folder that is not loaded.
+                problems += [f"{label}: {name} is not loaded although {weapon} is" for name in sorted(names - set(present))
+                             if "/Patches/Weapons/" in name for weapon in sorted(patch_targets(archive, name) & native.keys())]
+                defined = {(node.tag, node.findtext("defName")): "an installed mod" for mod in mods for node in defs[mod]}
                 presets = []
                 for name in files:
                     try:
                         if "/Defs/" in name:
                             for node in active_nodes(ET.fromstring(archive.read(name)), active):
                                 (presets if node.tag == PRESET else part_defs).append(node)
+                                key = node.tag, node.findtext("defName")
+                                if key[1] and key in defined:
+                                    problems.append(f"{label}: {key[1]} in {name} is also defined in {defined[key]}")
+                                defined[key] = name
                     except ET.ParseError as error:
                         problems.append(f"{label}: {name}: {error}")
                 for name in part_patches + patches:
