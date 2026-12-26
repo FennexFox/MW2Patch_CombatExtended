@@ -55,12 +55,6 @@
                 </adapterGraphic>
                 <layerOrder>2</layerOrder>
               </li>
-              <!-- The short mount accepts foregrips only, so the rifle needs no extra CE bipod or underbarrel components. -->
-              <li>
-                <mountDef>MountUnderbarrel_Short</mountDef>
-                <offset>(0.195,-0.03)</offset>
-                <layerOrder>-1</layerOrder>
-              </li>
             </partsMounts>
           </li>
         </value>
