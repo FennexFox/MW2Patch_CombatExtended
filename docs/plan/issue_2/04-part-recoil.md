@@ -72,7 +72,7 @@ The highest values use these parts:
 - Modular battle rifle: battle rifle magazine.
 - Modular hunting rifle: tactical receiver, sawed-off barrel and magnum magazine.
 
-Other supported weapons take no affected part. These are the LMG, grenade launcher, rocket launcher, flare gun, Double Badger, LeMat, Savage 2400, TP-82, Winchester 94, Hecate II, PTRS, RPD and PKM.
+The [special CE Guns weapons](05-special-guns.md#recoil-calculated) were added later and have their own table. Other weapons supported at the time take no affected part. These are the LMG, grenade launcher, rocket launcher, flare gun, Double Badger, LeMat, Savage 2400, TP-82, Winchester 94, Hecate II, PTRS, RPD and PKM.
 
 For weapons that take MW2's bipod, the lowest deployed value is ×0.595 (muzzle brake or compensator and bipod). The modular carbine, battle rifle and hunting rifle reach ×0.315, ×0.245 and ×0.21. The M249 with a grip gives 1.43 with its own bipod closed (×1.2) and 1.07 deployed (×0.9). The M60 gives 1.78 closed (×1.5) and 1.07 deployed.
 

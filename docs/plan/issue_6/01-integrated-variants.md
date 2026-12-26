@@ -205,7 +205,7 @@ If a rifle fails, keep its fixed variant available and record the reason.
 2. Add the 15 ordinary CE Guns weapons. The user moved them ahead of the consolidations. They use existing MW2 mounts, except that the AKMS-U gets no underbarrel slot yet.
 3. Run the in-game tests for the Phase 1 weapons, the AKM and the 15 weapons. Done on 2026-12-26; see the [results](../issue_2/03-in-game-results.md).
 4. Implement both consolidations. Done, and the in-game parity checks passed.
-5. Add the remaining 12 CE Guns weapons, which need special handling.
+5. Add the remaining 12 CE Guns weapons, which need special handling. Done, and the in-game checks passed; see the [results](../issue_2/05-special-guns.md#in-game-results).
 6. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
 
 The roadmap still covers 82 weapons. Retired variants stay supported.

@@ -19,6 +19,7 @@
 #            so they can use Short only. MountUnderbarrel_AK (CE Guns) takes the GP-25 and
 #            everything that Mid does. It has no adapter entry because the mount adds the
 #            rail for grips itself.
+# stock.at   Center of the stock, which is drawn behind the weapon.
 #
 # CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
 
@@ -282,3 +283,97 @@ type = "long"
 note = "Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the barrel, so there is no underbarrel slot."
 sight = { mount = "MountSight_Mid", adapter = "Upward_Short", at = [-0.165, 0.055] }
 side = { at = [0.12, -0.006] }
+
+[[weapon]]
+def = "CE_Gun_FlintlockPistol"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/Flintlock_Pistol"
+draw_size = 0.85
+type = "handgun"
+note = "Stocks only: they need no research or components. The other MW2 parts are too modern for a flintlock."
+stock = { mount = "MountStock_Pistol", at = [-0.4, -0.16] }
+
+[[weapon]]
+def = "CE_Gun_RPGSeven"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/RPG"
+draw_size = 1.45
+type = "long"
+note = "The sprite already shows a scope, so there is no sight slot. The rocket fills the muzzle and the two grips take the underside."
+side = { at = [0.115, 0.005] }
+
+[[weapon]]
+def = "CE_Gun_MilkorMGL"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/MilkorMGL"
+draw_size = 0.9
+type = "long"
+note = "The sprite already shows a sight and a foregrip, and no muzzle device fits a 40mm barrel."
+side = { at = [0.22, 0.01] }
+
+[[weapon]]
+def = "CE_Gun_ChargePistol"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargePistol"
+draw_size = 1.15
+type = "handgun"
+scale = 0.75
+note = "Like the charge rifle under CE, it keeps its built-in sight. The trigger guard fills the space below the barrel. Parts are drawn at 0.75 because the pistol covers less than half of its texture."
+muzzle = { mount = "MountMuzzle_Pistol", at = [0.19, 0.005] }
+side = { at = [0.09, -0.02] }
+
+[[weapon]]
+def = "CE_Gun_ChargeShotgun"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargeShotgun"
+draw_size = 1.15
+type = "long"
+note = "Like the charge rifle under CE, it keeps its built-in sight. The forend already has a hand stop, so there is no underbarrel slot."
+muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.03] }
+side = { at = [0.16, 0.0] }
+
+[[weapon]]
+def = "CE_Gun_ChargeSMG"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargeSMG"
+draw_size = 0.9
+type = "long"
+note = "Like the charge rifle under CE, it keeps its built-in sight. The foregrip is part of the body, so there is no underbarrel slot. It fires pistol ammunition, so it takes the pistol muzzle parts."
+muzzle = { mount = "MountMuzzle_Pistol", at = [0.36, 0.005] }
+side = { at = [0.22, -0.04] }
+
+[[weapon]]
+def = "CE_Gun_ChargeSniperRifle"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargeSniper"
+draw_size = 1.3
+type = "long"
+note = "The sprite already shows a scope, so there is no sight slot. The native bipod folds below the barrel, so there is no underbarrel slot."
+muzzle = { mount = "MountMuzzle_Assault", at = [0.47, 0.002] }
+side = { at = [0.2, -0.02] }
+
+[[weapon]]
+def = "CE_Gun_ChargeLMG"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargeLMG"
+draw_size = 1.25
+type = "long"
+note = "Like the charge rifle under CE, it keeps its built-in sight. Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the barrel, so there is no underbarrel slot."
+side = { at = [0.22, -0.02] }
+
+[[weapon]]
+def = "CE_Gun_ChargeAMR"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/ChargeAMR"
+draw_size = 1.6
+type = "long"
+note = "The sprite already shows a scope and a bipod. MW2's muzzle parts are made for rifle calibers, so an anti-materiel rifle has no muzzle slot."
+side = { at = [0.2, -0.01] }
+
+[[weapon]]
+def = "CE_Gun_Flamethrower"
+folder = "CEGuns/Patches/Weapons"
+texture = "Things/Weapons/Flamethrower"
+type = "long"
+note = "The fuel tanks and the foregrip take the top and bottom. A muzzle part would block the igniter and replace the sound of the flame."
+side = { at = [0.12, 0.01] }

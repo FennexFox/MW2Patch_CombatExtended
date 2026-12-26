@@ -1,6 +1,6 @@
 # CE Guns foundation and AKM pilot
 
-[Issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) covers 28 CE Guns weapons. This first slice adds conditional loading, packaging and preview support for the add-on, plus one weapon: `CE_Gun_AKM`. The [second slice](02-ordinary-guns.md) adds 15 ordinary weapons. The remaining 12 need special handling and come after the in-game tests.
+[Issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) covers 28 CE Guns weapons. This first slice adds conditional loading, packaging and preview support for the add-on, plus one weapon: `CE_Gun_AKM`. The [second slice](02-ordinary-guns.md) adds 15 ordinary weapons. The [third slice](05-special-guns.md) covers the remaining 12, which need special handling.
 
 ## Decisions
 
