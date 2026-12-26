@@ -15,7 +15,7 @@ Extract the packaged ZIP into a single mod directory so that `About/About.xml` s
 
 ### Build and package
 
-Use the .NET 10 SDK and Python 3. Set `MW2CE_RIMWORLD17_DIR` to the game directory containing `Assembly-CSharp.dll`. The default mod reference paths assume `CombatExtended`, `ModularWeapons2` and `Harmony` under that directory's `Mods` folder. For Workshop installs, pass `-p:CombatExtendedReference=...`, `-p:ModularWeapons2Reference=...` and `-p:HarmonyReference=...` with the full paths to the 1.7 DLLs.
+Use the .NET 10 SDK and Python 3. Set `MW2CE_RIMWORLD17_DIR` to the game directory containing `Assembly-CSharp.dll`. The default mod reference paths assume `CombatExtended`, `ModularWeapons2` and `Harmony` under that directory's `Mods` folder. For Workshop installs, pass `-p:CombatExtendedReference=...`, `-p:ModularWeapons2Reference=...` and `-p:HarmonyReference=...` with the full paths to the 1.7 DLLs. To avoid repeating them, set `RimWorld17Dir` and these three properties in a `Directory.Build.props` file at the repository root. Git ignores that file.
 
 Download the original [Alpha0.3.3 release archive](https://github.com/kaitorisenkou/MW2Patch_CombatExtended/releases/tag/Alpha0.3.3) as `MW2_CE.zip`. From the repository root, build the solution and run the packager. It checks the archive's SHA-256, replaces the upstream assembly with the new build, and adds this fork's patches and metadata.
 

@@ -18,22 +18,13 @@ This mod connects the ModularWeapons 2 (MW2) gunsmith workbench and parts system
 - At the gunsmith workbench, fit and remove the affected parts, inspect sprite alignment, and save and reload a modified weapon. Exercise the CE features that the weapon uses. For the KSG, this includes switching and reloading both magazines after customization.
 - Record the game and mod versions, configurations tested, and observed results. Identify checks still pending, especially when only source inspection or a build was possible.
 
-## Coordinator and subagent models
+## Delegation
 
-Use delegation when a bounded investigation or implementation can proceed independently. The coordinator defines the question, assigns ownership, resolves conflicting evidence, and verifies the integrated result. Use the following routing preferences when the runtime offers model and reasoning-effort selection.
+These rules apply to every coding agent. Delegate when a bounded investigation or implementation can proceed independently. Handle small tasks directly when delegation would add more overhead than it saves.
 
-| Role | Model and effort | Suitable work |
-| --- | --- | --- |
-| Coordinator | `gpt-6.2-astra`, low | Plan the change, divide work, integrate findings, and perform final checks. |
-| Inventory worker | `gpt-6-luna`, low | Locate definitions and usages, compare weapon lists, or classify log entries. |
-| Bounded analysis worker | `gpt-6-luna`, medium | Trace a specific XML target or make a small, mechanically specified edit. |
-| Default implementation worker | `gpt-6-luna`, xhigh | Implement scoped patches, debug localized behavior, and add relevant regression coverage. |
-| Deeper bounded investigation | `gpt-6-luna`, max | Revisit an incomplete xhigh result when several local causes need comparison or verification. |
-| Integration worker | `gpt-6.2-sol`, medium | Resolve interactions spanning MW2 parts, CE components, XML inheritance, or save state. Escalate directly here when context breadth is the difficulty. |
-| Difficult implementation | `gpt-6.2-sol`, high | Handle persistent cross-component bugs or state transitions that Sol medium could not resolve. |
-| Coordinator escalation | `gpt-6.2-astra`, medium | Reassess a disproved assumption, reconcile conflicting source and runtime evidence, or decide an architectural change. |
-| Exceptional coordinator escalation | `gpt-6.2-astra`, high | Resolve a high-impact decision that remains open after Astra medium. |
+- The main session plans the change, divides the work, resolves conflicting evidence and runs the final checks. It checks consequential claims against the source or a reproducible game observation.
+- Give each worker a fresh, narrow context, a concrete question and an expected deliverable. Assign separate write scopes to concurrent workers.
+- Ask for inspected paths or symbols, observed results, checks run and unresolved assumptions.
+- Start with the least expensive worker that can do the task reliably. Raise the reasoning effort when a result needed more checking. Use a more capable model when it missed interactions between MW2 parts, CE components, XML inheritance or save state.
 
-Give each worker a fresh, narrow context, a concrete question, and an expected deliverable. Select both model and effort explicitly when supported. Assign separate write scopes to concurrent workers. Ask for inspected paths or symbols, observed results, checks run, and unresolved assumptions.
-
-Choose escalation by the cause of the difficulty. The coordinator checks consequential claims against the source or a reproducible game observation and resolves disagreements by examining the evidence. Return routine work to the least expensive reliable worker once the difficult decision is settled. If a preferred model is unavailable, preserve the role and choose an available model with suitable capability. Handle small tasks directly when delegation would add more overhead than it saves.
+Keep model choices, agent roles and other tool settings in your own local configuration. Git ignores `.claude/`, `.codex/`, `.serena/`, `.vscode/`, `CLAUDE.local.md`, `.graphifyignore` and `graphify-out/`.

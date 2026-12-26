@@ -361,3 +361,18 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Upstream release archive, an input of tools/package_mod.py
+/MW2_CE.zip
+
+# Local paths to the game and mod DLLs
+/Directory.Build.props
+
+# Settings and output of each contributor's own tools
+/.claude/
+/.codex/
+/.serena/
+/.vscode/
+/CLAUDE.local.md
+/graphify-out/
+/.graphifyignore
