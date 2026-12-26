@@ -1,0 +1,91 @@
+# CE Armory batch 3: weapons with a native CE bipod. The fields are described in tools/weapons.toml.
+
+[[weapon]]
+def = "CE_Gun_BoysRifle"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/BoysRifle"
+draw_size = 1.9
+type = "long"
+note = "The top magazine blocks the sight line, the muzzle brake is drawn, and CE already gives it a bipod."
+side = { at = [0.0, -0.022] }
+
+[[weapon]]
+def = "CE_Gun_DPtwentySeven"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/DP-27"
+draw_size = 1.3
+type = "long"
+note = "The pan magazine takes the top. Like the MW2 LMG, machine guns have no muzzle slot. CE already gives it a bipod."
+side = { at = [0.095, 0.003] }
+
+[[weapon]]
+def = "CE_Gun_Lewis"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/Lewis"
+draw_size = 1.3
+type = "long"
+note = "The pan magazine takes the top. Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the shroud."
+side = { at = [0.13, -0.012] }
+
+[[weapon]]
+def = "CE_Gun_MadsenLMG"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/MadsenLMG"
+draw_size = 1.3
+type = "long"
+note = "The top magazine blocks the sight line. Like the MW2 LMG, machine guns have no muzzle slot. CE already gives it a bipod."
+side = { at = [0.15, -0.012] }
+
+[[weapon]]
+def = "CE_Gun_FightLiteMCR"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/FightLiteMCR"
+type = "long"
+note = "Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the handguard, so there is no underbarrel slot."
+sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.075, 0.065] }
+side = { at = [0.115, 0.008] }
+
+[[weapon]]
+def = "CE_Gun_MTwoFifty"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/M250"
+draw_size = 1.25
+type = "long"
+note = "The sprite already shows a sight and a suppressor. The native bipod folds below the handguard."
+side = { at = [0.095, -0.008] }
+
+[[weapon]]
+def = "CE_Gun_MGThreeThreeEight"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/MG338"
+draw_size = 1.35
+type = "long"
+note = "The sprite already shows a sight and a muzzle device. The native bipod folds below the handguard."
+side = { at = [0.135, -0.016] }
+
+[[weapon]]
+def = "CE_Gun_RPKSixteen"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/RPK16"
+draw_size = 1.26
+type = "long"
+note = "The sprite already shows a scope and a deployed bipod. Like the MW2 LMG, machine guns have no muzzle slot."
+side = { at = [0.085, 0.018] }
+
+[[weapon]]
+def = "CE_Gun_SRS"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/SRS"
+draw_size = 1.12
+type = "long"
+note = "The sprite already shows a scope, a muzzle brake and a folded bipod."
+side = { at = [0.235, -0.003] }
+
+[[weapon]]
+def = "CE_Gun_TacFifty"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/Tac50"
+draw_size = 1.55
+type = "long"
+note = "The sprite already shows a scope, a muzzle brake and a folded bipod."
+side = { at = [-0.045, -0.013] }
