@@ -36,9 +36,9 @@ UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD
                      "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
                      "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
 WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
-               "underbarrel"}
+               "underbarrel", "stock"}
 SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
-             "underbarrel": {"mount", "adapter", "at"}}
+             "underbarrel": {"mount", "adapter", "at"}, "stock": {"mount", "at"}}
 
 
 def number(value):
@@ -81,6 +81,8 @@ def patch_xml(weapon):
         if (adapter is None) != (under["mount"] == "MountUnderbarrel_AK"):
             raise ValueError("every underbarrel mount except MountUnderbarrel_AK needs an adapter")
         mounts += mount_xml(under["mount"], x, rail - RAIL_DEPTH[adapter] * scale, scale, adapter, -1)
+    if stock := weapon.get("stock"):
+        mounts += mount_xml(stock["mount"], *stock["at"], scale, None, -1)
     if not mounts:
         raise ValueError("no slots")
     note = weapon.get("note", "")
