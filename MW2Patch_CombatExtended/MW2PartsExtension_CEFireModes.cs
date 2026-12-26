@@ -20,12 +20,15 @@ namespace MW2Patch_CombatExtended {
                     yield break;
                 }
                 var builder = new StringBuilder();
-                builder.Append(CE_StatDefOf.BurstShotCount.label);
-                builder.Append(" "); 
+                // MW2 lists the automatic fire count of the verb as "Burst shot count". This one is for CE's burst mode.
+                builder.Append("CE_AimedBurstCount".Translate());
+                builder.Append(" (");
+                builder.Append("CE_BurstFireLabel".Translate());
+                builder.Append(") ");
                 if (aimedBurstShotCountOffset > 0) {
                     builder.Append("<color=\"green\">+");
                 } else {
-                    builder.Append("<color=\"green\">");
+                    builder.Append("<color=\"red\">");
                 }
                 builder.Append(aimedBurstShotCountOffset.ToString());
                 builder.Append("</color>");
