@@ -35,9 +35,9 @@ Eight of them raise recoil.
 
 ## Before and after
 
-Values are rounded to two decimals. Before the fix, each weapon fired with the recoil in the second column whichever parts were fitted, except that an M203 or GP-25 already reduced it. "Default parts" is the weapon as crafted. Lowest and highest cover every combination that the slots allow, without a deployed bipod.
+Values are rounded to two decimals. Before the fix, each weapon fired with the recoil in the second column whichever parts were fitted, except that an M203 or GP-25 already reduced it. "Default parts" is the weapon as crafted. MW2's three modular rifles are crafted with parts that affect recoil, so their recoil changes even if the player fits nothing. This is how MW2 works: default parts also apply their other stats, such as mass and cooldown. Lowest and highest cover every combination that the slots allow, without a deployed bipod.
 
-| Weapon | Before | Default parts | Lowest | Highest | Parts for the lowest |
+| Weapon | Before the fix (part effects ignored) | After, default parts | After, lowest | After, highest | Parts for the lowest |
 | --- | --- | --- | --- | --- | --- |
 | Revolver | 2.96 | 2.96 | 1.78 (×0.60) | 2.96 (×1.00) | wooden pistol stock, pistol compensator |
 | Autopistol | 2.72 | 2.72 | 1.50 (×0.55) | 2.72 (×1.00) | pistol compensator, vertical grip, wooden pistol stock |
