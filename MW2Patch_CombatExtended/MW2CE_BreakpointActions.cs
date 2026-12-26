@@ -149,7 +149,7 @@ namespace MW2Patch_CombatExtended {
             var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
             var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
             var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
-                ?? ApplyPartsToSharedMagazineMode(comp, baseUnderBarrelProps);
+                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
             var shouldRefreshUnderBarrel = compUnderBarrel != null
                 && (underBarrelExtension != null
                     || !ReferenceEquals(desiredUnderBarrelProps, baseUnderBarrelProps)
@@ -261,14 +261,16 @@ namespace MW2Patch_CombatExtended {
         }
 
         /// <summary>
-        /// With oneAmmoHolder, CE's second "barrel" is another fire mode of the same barrel, so the
-        /// fitted parts must affect it too. CE reads these settings again whenever the player switches
-        /// modes, so give the weapon its own copy with the parts applied. The copy always starts from
-        /// the definition, which stays unchanged. Other second barrels keep CE's settings.
+        /// CE's second "barrel" can fire through the main one: with oneAmmoHolder it is another fire
+        /// mode, and with SharedBarrelExtension it is a second magazine. The fitted parts must affect
+        /// it too. CE reads these settings again whenever the player switches, so give the weapon its
+        /// own copy with the parts applied. The copy always starts from the definition, which stays
+        /// unchanged. Other second barrels keep CE's settings.
         /// </summary>
-        private static CompProperties_UnderBarrel ApplyPartsToSharedMagazineMode(
+        private static CompProperties_UnderBarrel ApplyPartsToSharedBarrel(
             CompModularWeapon compMW, CompProperties_UnderBarrel baseProps) {
-            if (baseProps?.oneAmmoHolder != true || baseProps.verbPropsUnderBarrel == null) {
+            if (baseProps?.verbPropsUnderBarrel == null
+                || (!baseProps.oneAmmoHolder && !compMW.parent.def.HasModExtension<SharedBarrelExtension>())) {
                 return baseProps;
             }
             // The same effects, in the same order, as MW2's CalcVerbPropertiesForOverride.

@@ -57,7 +57,7 @@ The upstream patch removes MW2's sight and underbarrel slots from the vanilla ch
 - **RPG-7.** The definition has no `recoilAmount`, so its recoil and `Recoil` stat are 0. No available part changes recoil. The weapon definition and CE's code contain no back-blast behavior. The rocket is part of the sprite and stays visible after firing, as it does without this patch.
 - **Milkor casings.** CE drops six casings on reloading through a draw extension, which the patch does not change.
 - **Bipods.** The three weapons with a `Bipod_` tag get CE's component at startup. They use the bipod code already tested on the Hecate II, M60 and PKM. The sniper rifle's DMR category is new for a native bipod here.
-- **Tooltip bugs.** The two deferred bugs concern magazine size and burst count in part descriptions. No part on these weapons changes either, so they do not appear.
+- **Tooltip bugs.** The two deferred bugs concern magazine size and burst count in part descriptions. No part on these weapons changes either, so they do not appear. Both were fixed later.
 
 ## Recoil (calculated)
 

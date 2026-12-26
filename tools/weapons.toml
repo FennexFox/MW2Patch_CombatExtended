@@ -13,6 +13,8 @@
 #            negative of the weapon's own equippedAngleOffset. Only muzzle and side support it.
 # single_item  true for a weapon that stacks. The patch sets its stack limit to 1, because each
 #            modular weapon stores its own parts, and splits the stacks in older saves.
+# shared_barrel  true for a weapon whose second CE barrel is only a second magazine for the main
+#            barrel, so its parts affect both. Leave it out for a real second barrel or launcher.
 #
 # Positions are fractions of the sprite width from its center, with y pointing up.
 # sight.at   Where the bottom of the sight rail rests. The generator adds the adapter height.
@@ -71,6 +73,7 @@ def = "CE_Gun_KSG"
 folder = "CEAttachments/Patches/Weapons"
 texture = "Things/Weapons/KSG"
 type = "long"
+shared_barrel = true
 note = "Do not expose a third underbarrel slot: CE uses its second tube there."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [0.215, 0.035] }
 muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.02] }
