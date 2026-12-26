@@ -8,9 +8,9 @@ from xml.etree import ElementTree as ET
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from check_package import MOUNT, PART, apply
+from package_mod import FOLDERS, ROOT, WEAPON_FOLDERS
 
 
-ROOT = Path(__file__).resolve().parents[1]
 CELL = (450, 224)
 QUAD = 250
 # The upstream patch removes these MW2 parts when CE is loaded.
@@ -131,17 +131,21 @@ def main():
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
     parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
+    parser.add_argument("--armory", type=Path, required=True, help="CE Armory mod directory")
     parser.add_argument("--patch-root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     common = args.mw2 / "Common"
     defs = ET.Element("Defs")
-    for folder in (common / "Defs" / "CommonParts", args.patch_root / "CEAttachments/Defs", args.patch_root / "CEGuns/Defs"):
+    # Common holds the upstream patches, which are not in this repository.
+    addon_folders = [args.patch_root / folder for folder in FOLDERS if folder != "Common"]
+    for folder in (common / "Defs" / "CommonParts", *(folder / "Defs" for folder in addon_folders)):
         for filename in sorted(folder.rglob("*.xml")):
             defs.extend(node for node in ET.parse(filename).getroot() if node.tag in (MOUNT, PART))
-    for filename in sorted((args.patch_root / "CEAttachments/Patches/Parts").glob("*.xml")):
-        for operation in ET.parse(filename).getroot():
-            apply(defs, operation)
+    for folder in addon_folders:
+        for filename in sorted((folder / "Patches/Parts").glob("*.xml")):
+            for operation in ET.parse(filename).getroot():
+                apply(defs, operation)
     mounts = {node.findtext("defName"): node for node in defs if node.tag == MOUNT}
     definitions = [node for node in defs if node.tag == PART]
     named = {d.attrib["Name"]: d for d in definitions if "Name" in d.attrib}
@@ -157,10 +161,10 @@ def main():
         if parent is not None:
             parts.append((node, parent.findtext("attachedTo")))
     textures = {}
-    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns,
-                                               args.patch_root / "CEAttachments", args.patch_root / "CEGuns")]
+    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns, args.armory,
+                                             *addon_folders)]
     args.output.mkdir(parents=True, exist_ok=True)
-    for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons", "CEGuns/Patches/Weapons"):
+    for folder in WEAPON_FOLDERS:
         for filename in sorted((args.patch_root / folder).glob("*.xml")):
             component = ET.parse(filename).find(".//li[@Class='ModularWeapons2.CompProperties_ModularWeapon']")
             options = list(variants(component, mounts, parts))

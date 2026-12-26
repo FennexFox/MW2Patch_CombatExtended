@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <loadFolders>
   <v1.7>
+    <!-- A list of mods in IfModActive means that any one of them is enough. The game loads the last folder first.
+         Never use the same relative path in two folders: only the file from the last one would load. -->
     <li>Common</li>
     <li IfModActive="CETeam.CombatExtendedAttachments">CEAttachments</li>
+    <li IfModActive="CETeam.CombatExtendedAttachments,CETeam.CombatExtendedArmory">CEAttachmentsOrArmory</li>
     <li IfModActive="CETeam.CombatExtendedGuns">CEGuns</li>
+    <li IfModActive="CETeam.CombatExtendedGuns,CETeam.CombatExtendedArmory">CEGunsOrArmory</li>
   </v1.7>
 </loadFolders>
