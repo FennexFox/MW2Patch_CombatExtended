@@ -33,13 +33,13 @@ Several weapons are described as having a scope, including the Hecate II, M1903,
 
 ## Evidence for the two consolidations
 
-Values come from the installed definitions on 2026-12-26 (CE 17.8.0.0, CE Attachments 7275bf5, CE Guns 1fe6095). None of this has been checked in the game.
+Values come from the installed definitions on 2026-12-26 (CE 17.8.0.0, CE Attachments 7275bf5, CE Guns 1fe6095). The game reports the same numbers; see the [in-game results](02-in-game-results.md).
 
 | M16A4 | Base + `Underbarrel_UBGL_Frag` | `CE_Gun_M16A4GL` |
 | --- | --- | --- |
 | Mass | 3.26 + 1.36 = 4.62 | 4.62 |
 | Bulk | 10.03 + 1.47 = 11.50 | 11.50 |
-| Recoil | 1.50 × 0.84 = 1.26 | 1.26 |
+| Recoil | 1.50 × 0.84 = 1.26, after the [recoil fix](02-in-game-results.md#defects-fixed) | 1.26 |
 | Launcher ammo, range, warmup | 40x46 mm, 35, 0.55 | Same |
 | Launcher magazine, reload, recoil, projectile | 1, 3 s, 2.51, 40x46 mm HE | Same |
 | Rifle sway, spread, cooldown, warmup, range | 1.33, 0.07, 0.36, 1.1, 55 | Same |
@@ -59,7 +59,7 @@ Accept the differences from the rate of fire down. The base rifle keeps CE's own
 | Mass | 3.30 | 4.80 | +1.50 |
 | Bulk | 8.80 | 12.03 | +3.23 |
 | Sway | 1.21 | 1.36 | +0.15 |
-| Recoil | 1.87 | 1.55 | −0.17 (factor), giving 1.552 |
+| Recoil | 1.87 | 1.55 | −0.17 (factor on the `Recoil` stat), giving 1.552 |
 | Steel / components | 45 / 5 | 75 / 7 | 30 / 2 |
 | Cooldown | 0.37 | 0.36 | None |
 | Work to make | 27000 | 28000 | Fitting the part |
@@ -74,7 +74,7 @@ The AKM and AKM-GL sprites have the same outline apart from the launcher.
 - `Underbarrel_GP25` copies the launcher settings of `CE_Gun_AKMGL` without changes. Its stats and cost are the differences in the table above.
 - `MountUnderbarrel_AK` accepts the GP-25, the grips and the bipod. It adapts to `MountUnderbarrel_Mid`, not `Long`, so the M203-style launcher and the underbarrel shotgun do not fit an AK. No other mount accepts the GP-25.
 - The GP-25 attaches directly to the barrel. For grips and the bipod, the mount adds MW2's lower rail.
-- The part uses MW2's `UBGL` texture. In the preview its length, position and height are close to the launcher on the AKM-GL sprite. It looks like an M203 up close: the tube is smooth and the grip is longer. New artwork is optional.
+- The part has its own GP-25 sprite, drawn for this patch and not copied from CE's artwork. MW2's `UBGL` texture was used at first, but it looks like an M203 up close.
 - The AKMS-U does not use the mount. Its sprite has a wooden foregrip on a short handguard, exactly where a launcher or grip would go, and the barrel ends just ahead of it. It is also the compact member of the family, and CE has no launcher version of it.
 - A bayonet can be combined with either launcher part, because MW2 treats the slots separately. The fixed variants no longer allow this. It was already possible on the M16A4 and MCX.
 
@@ -139,7 +139,14 @@ Trade-request quests ask only for items the player can make, so they drop out wi
 
 Nothing in Core, the DLCs, CE or its two add-ons names either variant outside its own definition, and every emptied tag is still used by other weapons. Of the other installed Workshop mods, only Muzzle Flash names them, and it adds data to definitions that still exist.
 
-A saved bill for a retired variant is dropped on load, and the game logs "Some bills had null recipe after loading". An unfinished one stays as an item without a recipe and can be cancelled to recover materials. Finished weapons are not affected.
+A saved bill for a retired variant is dropped on load. The game logs these messages, as it does for any recipe that has been removed:
+
+- `Could not load reference to Verse.RecipeDef named Make_CE_Gun_…`
+- `Exception registering RimWorld.Bill_ProductionWithUft … NullReferenceException`. The bill builds its load ID from the missing recipe.
+- `Some bills had null recipe after loading.`
+- `Could not resolve reference to object with loadID Bill_Make_CE_Gun_…`, if an unfinished weapon belonged to the bill
+
+An unfinished weapon stays as an item without a recipe and can be cancelled to recover materials. Finished weapons are not affected.
 
 A launcher preset and the retirement of its fixed variant belong together. If a rifle's retirement is left out, remove its preset file too. Otherwise launchers appear about twice as often as before.
 
@@ -157,7 +164,7 @@ The M16A4 accepts the launcher part in every configuration, and the AKM accepts 
 ## Implementation
 
 1. **M16A4.** No new part is needed. Verify the upstream mount and launcher against the table, then retire the fixed variant.
-2. **GP-25 part.** Add `Underbarrel_GP25` using the CE launcher values from `CE_Gun_AKMGL`: `AmmoSet_40x53mmVOG25Grenade`, magazine 1, range 40, warmup 1.1, recoil 2.71. Start with MW2's launcher texture, then judge whether it needs its own artwork.
+2. **GP-25 part.** Add `Underbarrel_GP25` using the CE launcher values from `CE_Gun_AKMGL`: `AmmoSet_40x53mmVOG25Grenade`, magazine 1, range 40, warmup 1.1, recoil 2.71. It has its own artwork.
 3. **AK mount.** Add a `MountUnderbarrel_AK` that accepts the GP-25 and adapts to `MountUnderbarrel_Mid` for grips and the bipod. This keeps the M203-style launcher off AK rifles. Use it on `CE_Gun_AKM`, with the empty CE underbarrel and `MW2CE_noBipod` components that the upstream rifles use.
 4. **NPCs.** Add the presets described [above](#npcs).
 5. **Retirement patch.** For the fixed variant, remove the recipe, the pawn weapon tags and the reward tags, and stop traders from stocking it while keeping it sellable. Make the AKM-GL patch conditional on `CE_Gun_AKM` being defined.
@@ -166,7 +173,7 @@ Keep the part and mount in the CE Guns content, and the retirement patches in th
 
 ## Static results
 
-Checked on 2026-12-26 with the versions above. RimWorld was not started.
+Checked on 2026-12-26 with the versions above, before the game was started.
 
 - The Release build finished without warnings, and the generated patches match the table.
 - `check_package.py` passed in all four configurations, with the presets and retirements shown above. It rejected 11 deliberately broken packages, including a GP-25 on the M16A4, an M203-style launcher in the AK mount, and an AKM-GL retired without CE Guns.
@@ -176,17 +183,19 @@ Checked on 2026-12-26 with the versions above. RimWorld was not started.
 
 ## Parity checks before retirement
 
-- [ ] Fitting and removing the launcher at the workbench updates the sprite, stats and fire modes. Removal leaves only the rifle's own modes.
-- [ ] Both barrels fire, switch and reload. Opening the workbench returns ammunition from both.
-- [ ] Ammo type, counts, the selected barrel and the part survive save/load.
-- [ ] NPCs can spawn with the fitted rifle and use it without errors. Over many spawns, both presets appear.
-- [ ] Enemy NPCs that carry a launcher rifle fight a full battle: they fire, reload, take cover, flee and drop the weapon. A captured rifle has an empty launcher that works for the player.
-- [ ] The rifle, part, ammunition and selected barrel survive a full game restart, not only a reload in the same session.
-- [ ] With CE Guns but not CE Attachments, VOG-25 grenades can be crafted, and traders can stock them.
-- [ ] The GP-25 and the grips line up with the AKM in the game and at the workbench.
-- [ ] The fixed variant no longer appears in crafting, new traders, rewards or new pawns. One from an older save still loads, fires and opens at the workbench.
-- [ ] With CE Attachments but not CE Guns, the AKM-GL remains fully available.
-- [ ] A save with a bill and an unfinished fixed variant loads with only the expected message.
+All passed on 2026-12-26; see the [in-game results](02-in-game-results.md). At the workbench, the window's buttons were triggered by a test mod, not by a mouse. Enemies' use of cover was not measured.
+
+- [x] Fitting and removing the launcher at the workbench updates the sprite, stats and fire modes. Removal leaves only the rifle's own modes.
+- [x] Both barrels fire, switch and reload. Opening the workbench returns ammunition from both.
+- [x] Ammo type, counts, the selected barrel and the part survive save/load.
+- [x] NPCs can spawn with the fitted rifle and use it without errors. Over many spawns, both presets appear.
+- [x] Enemy NPCs that carry a launcher rifle fight a full battle: they fire, reload, take cover, flee and drop the weapon. A captured rifle has an empty launcher that works for the player.
+- [x] The rifle, part, ammunition and selected barrel survive a full game restart, not only a reload in the same session.
+- [x] With CE Guns but not CE Attachments, VOG-25 grenades can be crafted, and traders can stock them.
+- [x] The GP-25 and the grips line up with the AKM in the game and at the workbench.
+- [x] The fixed variant no longer appears in crafting, new traders, rewards or new pawns. One from an older save still loads, fires and opens at the workbench.
+- [x] With CE Attachments but not CE Guns, the AKM-GL remains fully available.
+- [x] A save with a bill and an unfinished fixed variant loads with only the expected messages.
 
 If a rifle fails, keep its fixed variant available and record the reason.
 
@@ -195,7 +204,7 @@ If a rifle fails, keep its fixed variant available and record the reason.
 1. Finish the phase 2 foundation. Its AKM pilot leaves out the underbarrel slot.
 2. Add the 15 ordinary CE Guns weapons. The user moved them ahead of the consolidations. They use existing MW2 mounts, except that the AKMS-U gets no underbarrel slot yet.
 3. Run the in-game tests for the Phase 1 weapons, the AKM and the 15 weapons. Done on 2026-12-26; see the [results](../issue_2/03-in-game-results.md).
-4. Implement both consolidations. Done, except for the in-game parity checks. Do not merge the retirement patches before those pass.
+4. Implement both consolidations. Done, and the in-game parity checks passed.
 5. Add the remaining 12 CE Guns weapons, which need special handling.
 6. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
 

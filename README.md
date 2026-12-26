@@ -43,7 +43,7 @@ After packaging, check the ZIP against the upstream archive and the installed mo
 python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, launcher parts that do not reduce recoil, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 
