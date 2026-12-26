@@ -47,6 +47,9 @@ namespace MW2Patch_CombatExtended {
                 AccessTools.Method(typeof(CompFireModes), nameof(CompFireModes.Initialize)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_CompFireModeInit), null));
             harmony.Patch(
+                AccessTools.Method(typeof(CompFireModes), nameof(CompFireModes.InitAvailableFireModes)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_InitAvailableFireModes), null));
+            harmony.Patch(
                 AccessTools.Method(typeof(PawnCapacityUtility), nameof(PawnCapacityUtility.CalculateNaturalPartsAverageEfficiency)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CalculateNaturalPartsAverageEfficiency), null));
             harmony.Patch(
@@ -150,6 +153,13 @@ namespace MW2Patch_CombatExtended {
                         yield return j.ammo;
                     }
                 }
+                // Without this, CE leaves launcher ammo that no weapon definition uses uncraftable.
+                var launcherAmmoSet = i?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps?.propsUnderBarrel?.ammoSet;
+                if (launcherAmmoSet != null) {
+                    foreach (var j in launcherAmmoSet.ammoTypes) {
+                        yield return j.ammo;
+                    }
+                }
             }
         }
 
@@ -230,6 +240,12 @@ namespace MW2Patch_CombatExtended {
         }
         static void Postfix_CompFireModeInit(/*CompFireModes __instance, */ref Verb ___verbInt) {
             ___verbInt = null;
+        }
+        static void Prefix_InitAvailableFireModes(CompFireModes __instance) {
+            // CE clears the fire modes here but not the aim modes, so they would be added again on every rebuild.
+            if (__instance.parent.TryGetComp<CompModularWeapon>() != null) {
+                __instance.AvailableAimModes.Clear();
+            }
         }
 
         /// <summary>
@@ -414,6 +430,9 @@ namespace MW2Patch_CombatExtended {
             var ext =
                 verb?.EquipmentSource?.TryGetComp<CompModularWeapon>()?
                 .GetAllModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
+            if (ext == null) {
+                return defaultValue;
+            }
             foreach(var i in ext) {
                 if (i.ShotSpreadOverride >= 0) {
                     DebugLogMessage("[MW2CE] override in GetOverriddenShotSpread -> " + i.ShotSpreadOverride);

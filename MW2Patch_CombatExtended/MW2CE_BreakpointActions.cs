@@ -55,6 +55,14 @@ namespace MW2Patch_CombatExtended {
                 compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
             }
 
+            //CompUnderBarrel
+            if (compUB != null) {
+                compUB._defVerbProps = null;
+                compUB._compPropsAmmo = newProp_AmmoUser;
+                compUB._compPropsFireModes = newProp_FireModes;
+                compUB.props = newProp_UnderBarrel;
+            }
+
             //CompAmmoUser
             var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
             if (newProp_AmmoUser != null) {
@@ -98,14 +106,6 @@ namespace MW2Patch_CombatExtended {
                 bipodProp.warmupPenalty = bipodProp.catDef.warmup_mult_NOT_setup;
 
                 compBipod.props = bipodProp;
-            }
-
-            //CompUnderBarrel
-            if (compUB != null) {
-                compUB._defVerbProps = null;
-                compUB._compPropsAmmo = newProp_AmmoUser;
-                compUB._compPropsFireModes = newProp_FireModes;
-                compUB.props = newProp_UnderBarrel;
             }
         }
         /// <summary>
