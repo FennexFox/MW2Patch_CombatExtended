@@ -105,6 +105,21 @@ def patch_order(name):
     return name.count("/"), name.lower().split("/")
 
 
+def check_recoil(part):
+    """Yield a problem if a launcher part does not reduce the recoil that CE fires with."""
+    factors = part.find("effects/statFactors")
+    recoil = None if factors is None else factors.findtext("Recoil")
+    if recoil is None or factors.find("CE_RangedWeapon_RecoilMultiplier") is not None:
+        yield f"{part.findtext('defName')} does not change the Recoil stat that CE fires with"
+        return
+    try:
+        reduces = -1 < float(recoil) < 0
+    except ValueError:
+        reduces = False
+    if not reduces:
+        yield f"{part.findtext('defName')} has a Recoil factor of {recoil}, which does not reduce recoil"
+
+
 def check_part_patches(defs, archive, own):
     """Yield problems with this fork's patches to parts that the upstream patch also changes."""
     names = [name for name in archive.namelist()
@@ -117,10 +132,12 @@ def check_part_patches(defs, archive, own):
                 # The upstream patches use operations that this script does not model.
                 if name in own:
                     yield f"{name}: {error}"
-    for part in LAUNCHERS:
-        factors = defs.find(f"{PART}[defName='{part}']/effects/statFactors")
-        if factors is None or factors.find("Recoil") is None or factors.find("CE_RangedWeapon_RecoilMultiplier") is not None:
-            yield f"{part} does not change the Recoil stat that CE fires with"
+    for name in sorted(LAUNCHERS):
+        part = defs.find(f"{PART}[defName='{name}']")
+        if part is None:
+            yield f"{name} is missing from MW2"
+        else:
+            yield from check_recoil(part)
 
 
 def active_nodes(root, active):
@@ -388,6 +405,9 @@ def main():
                        {native_node.findtext("defName") for native_node in part_native}]
                 problems += [f"{label}: {node.findtext('defName')} uses missing texture {path.text}"
                              for node in own for path in node.iter("texPath") if not has_texture(path.text)]
+                problems += [f"{label}: {p}" for node in own
+                             if node.tag == PART and node.find("modExtensions/li/underBarrelProps") is not None
+                             for p in check_recoil(node)]
                 mounts = {node.findtext("defName") for node in part_defs if node.tag == MOUNT}
                 patched = [node for node in targets if canonical(node) != canonical(native[node.findtext("defName")])]
                 if len(patched) != len(patches):
