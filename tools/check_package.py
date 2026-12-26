@@ -1,7 +1,8 @@
 """Check a packaged mod ZIP against the installed mods without starting RimWorld.
 
 Applies this fork's weapon patches to the installed definitions in every combination of
-the optional add-ons. Upstream patches, XML inheritance and C# behavior are not covered.
+the optional add-ons, and checks that part recoil factors keep their upstream values. Other
+upstream patches, XML inheritance and C# behavior are not covered.
 """
 
 import argparse
@@ -32,6 +33,8 @@ MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD,
 LAUNCHERS = {"Underbarrel_UBGL_Frag"}
 # New mounts that must accept exactly the parts of another mount plus the listed ones.
 MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
+# CE ignores this factor when a weapon has a Recoil stat, so the package must rename it to Recoil.
+IGNORED_RECOIL = "CE_RangedWeapon_RecoilMultiplier"
 # Core definitions that this fork refers to.
 CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
 # Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
@@ -87,6 +90,10 @@ def apply(defs, operation):
             apply(defs, branch)
         return
     targets = find(defs, xpath)
+    if kind == "PatchOperationSetName" and targets:
+        for target in targets:
+            target.tag = operation.findtext("name")
+        return
     if len(targets) != 1:
         raise ValueError(f"{len(targets)} matches for {xpath}")
     target, values = targets[0], [deepcopy(node) for node in operation.find("value")]
@@ -109,7 +116,7 @@ def check_recoil(part):
     """Yield a problem if a launcher part does not reduce the recoil that CE fires with."""
     factors = part.find("effects/statFactors")
     recoil = None if factors is None else factors.findtext("Recoil")
-    if recoil is None or factors.find("CE_RangedWeapon_RecoilMultiplier") is not None:
+    if recoil is None or factors.find(IGNORED_RECOIL) is not None:
         yield f"{part.findtext('defName')} does not change the Recoil stat that CE fires with"
         return
     try:
@@ -120,8 +127,8 @@ def check_recoil(part):
         yield f"{part.findtext('defName')} has a Recoil factor of {recoil}, which does not reduce recoil"
 
 
-def check_part_patches(defs, archive, own):
-    """Yield problems with this fork's patches to parts that the upstream patch also changes."""
+def apply_part_patches(defs, archive):
+    """Apply an archive's part patches and yield (file, operation, error) for each one that fails."""
     names = [name for name in archive.namelist()
              if name.startswith("Common/Patches/Parts/") and name.endswith(".xml")]
     for name in sorted(names, key=patch_order):
@@ -129,9 +136,38 @@ def check_part_patches(defs, archive, own):
             try:
                 apply(defs, operation)
             except (AttributeError, StopIteration, TypeError, ValueError) as error:
-                # The upstream patches use operations that this script does not model.
-                if name in own:
-                    yield f"{name}: {error}"
+                yield name, operation, error
+
+
+def recoil_factors(defs, tag):
+    """Return {part: [values]} for the parts that set a stat factor."""
+    return {part.findtext("defName"): [node.text for node in nodes] for part in defs
+            if (nodes := part.findall(f"effects/statFactors/{tag}"))}
+
+
+def check_part_patches(defs, archive, upstream):
+    """Yield problems with this fork's changes to parts that the upstream patch also changes."""
+    original = deepcopy(defs)
+    # The upstream patches use operations that this script does not model. None may set recoil.
+    for name, operation, error in apply_part_patches(original, upstream):
+        if any(node.tag == IGNORED_RECOIL for node in operation.iter()):
+            yield f"upstream {name}: {error}"
+    own = set(archive.namelist()) - set(upstream.namelist())
+    for name in sorted(own):
+        if "/Defs/" in name and name.endswith(".xml"):
+            defs.extend(node for node in ET.fromstring(archive.read(name)) if node.tag == PART)
+    added = {node.findtext("defName") for node in defs} - {node.findtext("defName") for node in original}
+    for name, _, error in apply_part_patches(defs, archive):
+        if name in own:
+            yield f"{name}: {error}"
+    for name in recoil_factors(defs, IGNORED_RECOIL):
+        yield f"{name} still uses {IGNORED_RECOIL}, which CE ignores"
+    before, after = recoil_factors(original, IGNORED_RECOIL), recoil_factors(defs, "Recoil")
+    if not before:
+        yield "no upstream part changes recoil"
+    for name in sorted(before.keys() | after.keys() - added):
+        if before.get(name) != after.get(name):
+            yield f"{name} has Recoil factor {after.get(name)}, but upstream sets {before.get(name)}"
     for name in sorted(LAUNCHERS):
         part = defs.find(f"{PART}[defName='{name}']")
         if part is None:
@@ -347,14 +383,14 @@ def main():
     with ZipFile(args.package) as archive:
         with ZipFile(args.upstream) as upstream:
             problems += check_archive(archive, args.assembly, upstream)
-            own = set(archive.namelist()) - set(upstream.namelist())
+            shared = ET.Element("Defs")
+            shared.extend(deepcopy(node) for node in defs[args.mw2] if node.tag == PART)
+            problems += check_part_patches(shared, archive, upstream)
+            print(f"{len(recoil_factors(shared, 'Recoil'))} parts change recoil")
         names = set(archive.namelist())
         folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
         upstream_patches = [ET.fromstring(archive.read(name)) for name in sorted(names)
                             if name.startswith("Common/Patches/") and name.endswith(".xml")]
-        shared = ET.Element("Defs")
-        shared.extend(deepcopy(node) for node in defs[args.mw2] if node.tag == PART)
-        problems += check_part_patches(shared, archive, own)
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
         problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
         for folder, needs in folders:
