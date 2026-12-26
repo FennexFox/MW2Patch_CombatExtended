@@ -5,7 +5,7 @@ Load `ModularWeapons 2` BEFORE CE, and load _this mod_ AFTER CE.
 
 ## RimWorld 1.7
 
-Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM; the other CE Guns weapons are not supported yet. Each weapon keeps its original sprite and CE weapon definition.
+Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, and PKM. The flintlocks, launchers, charge weapons, and flamethrower are not supported yet. Each weapon keeps its original sprite and CE weapon definition.
 
 Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. CE Attachments and CE Guns are independent of each other, and the patches for each load only when that add-on is enabled. Both add-ons keep the weapon definitions they use on RimWorld 1.7 in a `1.6` folder.
 
