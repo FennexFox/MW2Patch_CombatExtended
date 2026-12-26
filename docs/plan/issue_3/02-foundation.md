@@ -2,7 +2,7 @@
 
 Batch 0 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds Combat Extended Armory as a third optional add-on, prepares the tools for the later batches, and supports two weapons: the AK-12 and the AK-74 with GP-25.
 
-Everything here comes from the definitions, the decompiled assemblies and the static checks. **The game was not started.** See [In-game checks still needed](#in-game-checks-still-needed).
+The foundation passed its in-game checks on 2026-12-26, and nothing had to be changed. See [In-game results](#in-game-results). The sections before that come from the definitions, the decompiled assemblies and the static checks.
 
 Started 2026-12-26 21:46, static work finished 21:55 (UTC+9). The time was not split between the shared setup and the two weapons.
 
@@ -152,25 +152,80 @@ The first run missed the muzzle part patch that was applied twice. The rule abou
 
 19 single-part variants on the AK-12 and 13 on the AK-74 GL were inspected by eye at more than twice the normal preview size. No layer was disconnected. Combinations of parts were not drawn.
 
-## In-game checks still needed
+## In-game results
 
-**With CE Armory alone, then again after a restart**
+Tested on 2026-12-26 from 22:00 to 22:11 (UTC+9), including writing the test code. The 12 game runs took the last 7 minutes.
 
-- [ ] The game starts without errors from this patch, and both weapons appear.
-- [ ] AK-12: fit and remove every part. Check placement on the ground, in the hand and in the workbench window, and check the icon size.
-- [ ] AK-12: mass, range, warmup, sound and recoil change with the parts and return to normal without them.
-- [ ] AK-12 with GP-25: switch barrels, load and fire each grenade type, and open the workbench with both barrels loaded.
-- [ ] AK-12 with bipod: deploying and closing it changes range, warmup and recoil once.
-- [ ] AK-74 GL: the same launcher checks with its own launcher. Fit each muzzle part. The bayonet is not offered.
-- [ ] VOG-25 grenades can be made at the machining table, and traders can stock them.
-- [ ] After a restart, both weapons keep their parts, ammunition and selected barrel.
+| Component | Version |
+| --- | --- |
+| RimWorld | 1.7.5041 rev1065, with Biotech and Odyssey |
+| Harmony | 3.0.5.0 |
+| Combat Extended | 17.8.0.0 |
+| CE Armory | 17.2.2.0 (Workshop 2911110083) |
+| ModularWeapons 2, CE Attachments, CE Guns | Workshop 3497834944, 3565026147, 3565025938 |
+| This patch | Built from `f1b4c95`, SHA-256 `8ea7fd263d94d72b1d907625f7dace0a162a541feab12b939051c98bb944c808` |
 
-**With other add-ons**
+A temporary test mod fitted the parts by code and read the values from the running game. **No check failed, and no error came from this patch.**
 
-- [ ] CE Attachments alone: the M16A4-GL and AKM-GL still accept the suppressor and muzzle brake.
-- [ ] CE Guns alone: the AKM still accepts the GP-25, grips and bipod.
-- [ ] All three: the same weapons again, and no error about duplicate definitions.
-- [ ] A save made with the earlier package keeps an AKM with GP-25 and an M16A4-GL with a muzzle part.
+### Shared folders
+
+The test counted the loaded definitions in each configuration. "Once" means one copy in the game's database and one in the loaded mods.
+
+| Add-ons | No-bayonet muzzle mount | AK mount, GP-25 and its texture |
+| --- | --- | --- |
+| CE Armory | Once | Once |
+| CE Attachments | Once | Absent |
+| CE Guns | Absent | Once |
+| CE Attachments and CE Armory | Once | Once |
+| CE Guns and CE Armory | Once | Once |
+| All three | Once | Once |
+
+No configuration logged a duplicate definition or a missing reference, and no weapon was offered the same part twice.
+
+- [x] **CE Attachments alone:** the M16A4-GL and AKM-GL accept the suppressor and muzzle brake, but no bayonet.
+- [x] **CE Guns alone:** the AKM accepts the GP-25, grips and bipod.
+- [x] **All three:** the same holds for these weapons and for the two new ones.
+
+### AK-12 and AK-74 GL
+
+Checked with CE Armory alone. Recoil, second barrels, workbench, firing and saves were repeated with all three add-ons.
+
+- [x] **Parts.** The AK-12 took all 19 parts and the AK-74 GL all 13, one at a time. Mass, range, warmup, sound and recoil changed as defined and returned to normal. The AK-74 GL does not offer the bayonet.
+- [x] **Placement.** Four combinations on the AK-12 and three on the AK-74 GL were inspected on the ground, in the hand facing three ways and in the workbench window. Every part sits on the rifle, and icons keep their size.
+- [x] **GP-25 on the AK-12.** It adds 1.5 mass, 3.23 bulk and 0.15 sway, as calculated.
+- [x] **Second barrel.** On both weapons, each barrel kept its own ammunition when switching. All four VOG-25 types loaded and fired.
+- [x] **Workbench unloading.** Both barrels returned their exact ammunition once, with either barrel selected and with full, partial and empty magazines. Opening the window again returned nothing. Removing a loaded GP-25 also lost nothing.
+- [x] **Bipod on the AK-12.** Deploying and closing it changed range, warmup and recoil once.
+- [x] **VOG-25 with CE Armory alone.** All four types have a recipe at the machining table and can be traded. A crafted HE grenade loaded and fired in both weapons. The generated stock of several traders contained VOG-25 grenades.
+- [x] **NPCs.** Among 2,040 generated pawns, 25 carried an AK-12 and 19 an AK-74 GL. All were loaded, had the rifle selected and had no parts. In one battle, ten enemies with fitted rifles fired 193 shots without an error.
+
+### Recoil (measured)
+
+These values were read from CE's firing code during real shots.
+
+| Weapon | Parts | Calculated | Measured |
+| --- | --- | --- | --- |
+| AK-12 | None | 1.39 | 1.39 |
+| AK-12 | GP-25 | 1.15 | 1.154 |
+| AK-12 | Muzzle brake and GP-25 | 0.95 | 0.945 |
+| AK-12 | Muzzle brake and deployed bipod | 0.83 | 0.827 |
+| AK-74 + GP-25 | None | 1.18 | 1.18 |
+| AK-74 + GP-25 | Muzzle brake | 1.00 | 1.003 |
+
+### Saves
+
+Every save was loaded after a full restart. Afterwards each weapon fired or returned its saved ammunition, and then reloaded.
+
+- [x] **New package.** 18 AK-12s and AK-74 GLs with CE Armory alone, and 33 weapons with all three add-ons, kept their parts, both magazines, selected barrel and bipod.
+- [x] **Earlier package.** A save was made with the package from `0ea6c44` and all three add-ons. The AKM with GP-25, the M16A4-GL and AKM-GL with muzzle parts, and plain AK-12s and AK-74 GLs all kept their parts, ammunition and barrel. The plain rifles then worked at the workbench, and the AK-12 accepted and fired the GP-25.
+
+### Not tested
+
+- Fitting parts with mouse clicks.
+- How the sounds are heard. The volume was 0.
+- Crafting the other three VOG-25 types. Their recipes were only checked for availability.
+- Long play sessions, storyteller raids and other mods.
+- The other older weapons, whose files are identical to the earlier package.
 
 ## Instructions for batches 1 to 3
 
