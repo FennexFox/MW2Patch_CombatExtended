@@ -59,7 +59,7 @@ Accept the differences from the rate of fire down. The base rifle keeps CE's own
 | Mass | 3.30 | 4.80 | +1.50 |
 | Bulk | 8.80 | 12.03 | +3.23 |
 | Sway | 1.21 | 1.36 | +0.15 |
-| Recoil | 1.87 | 1.55 | about −0.17 (factor) |
+| Recoil | 1.87 | 1.55 | −0.17 (factor), giving 1.552 |
 | Steel / components | 45 / 5 | 75 / 7 | 30 / 2 |
 | Cooldown | 0.37 | 0.36 | None |
 | Work to make | 27000 | 28000 | Fitting the part |
@@ -68,6 +68,15 @@ Accept the differences from the rate of fire down. The base rifle keeps CE's own
 The rifle's shot spread is 0.09 in both definitions, so the launcher needs no override to match. The last three rows are accepted. The part requires mortars because `Underbarrel_UBGL_Frag` does.
 
 The AKM and AKM-GL sprites have the same outline apart from the launcher.
+
+## GP-25 and AK mount
+
+- `Underbarrel_GP25` copies the launcher settings of `CE_Gun_AKMGL` without changes. Its stats and cost are the differences in the table above.
+- `MountUnderbarrel_AK` accepts the GP-25, the grips and the bipod. It adapts to `MountUnderbarrel_Mid`, not `Long`, so the M203-style launcher and the underbarrel shotgun do not fit an AK. No other mount accepts the GP-25.
+- The GP-25 attaches directly to the barrel. For grips and the bipod, the mount adds MW2's lower rail.
+- The part uses MW2's `UBGL` texture. In the preview its length, position and height are close to the launcher on the AKM-GL sprite. It looks like an M203 up close: the tube is smooth and the grip is longer. New artwork is optional.
+- The AKMS-U does not use the mount. Its sprite has a wooden foregrip on a short handguard, exactly where a launcher or grip would go, and the barrel ends just ahead of it. It is also the compact member of the family, and CE has no launcher version of it.
+- A bayonet can be combined with either launcher part, because MW2 treats the slots separately. The fixed variants no longer allow this. It was already possible on the M16A4 and MCX.
 
 ## NPCs
 
@@ -91,7 +100,7 @@ RimWorld picks a pawn's weapon by tag, price limit and price-weighted chance. Th
 | Elites, bosses, sanguophages and thralls (500 or more) | 57% | 57% | 50% |
 | Town guards (250-400) | 0% | 0% | 50% |
 
-Equal odds stay within 15 points of the original wherever the fixed variant could appear, so the presets need no weighting. Town guards could not afford a launcher rifle before. They now get one in half of the cases where they carry the base rifle, which is about 1% of guards for the M16A4 and 2% for the AKM. Presets have no price limit, so this cannot be prevented without also taking the launcher from mercenary gunners, who share the `Gun` tag.
+Equal odds stay within 15 points of the original wherever the fixed variant could appear, so the presets need no weighting. Town guards could not afford a launcher rifle before. About 1% of them carry an M16A4 and 2% an AKM, and half of those rifles now have a launcher. Presets have no price limit, so this cannot be prevented without also taking the launcher from mercenary gunners, who share the `Gun` tag.
 
 Removing the fixed variants also removes their own chance of being picked. With both add-ons, an elite carries an M16A4 of either kind in about 6% of cases instead of 12%, and an AKM of either kind in about 5% instead of 11%. Other weapons fill the gap. For gunners the drop is from 5% to 3% and from 6% to 4%. Raising the base rifles' `generateCommonality` would restore the total, but it would also hand more of them to guards who never carried the fixed variants. Leave it unchanged unless playtesting shows a problem.
 
@@ -111,6 +120,40 @@ MW2 marks a weapon as equipped only once a pawn has held it. If an enemy is the 
 
 CE makes ammunition craftable and tradable only when a weapon definition uses it. The fixed AKM-GL is the only installed weapon that uses 40x53 mm VOG-25. With CE Guns but not CE Attachments, a GP-25 would have had no ammunition. The integration code now also reports the launcher ammunition of MW2 parts to CE.
 
+## Retirement
+
+Each fixed variant has its own patch in `CEAttachments/Patches/Retirement/` and its own commit, so one can be left out without the other.
+
+| Source | Change |
+| --- | --- |
+| Crafting | The recipe is removed. |
+| New pawns | The weapon tags are emptied. CE reads the list without checking for null, so it must stay present. |
+| Quest rewards | The reward tags are emptied. |
+| Traders | `tradeability` is `Sellable`: players can sell the weapon, but traders do not stock it. The trade tags stay, because traders use them to decide what to buy. |
+| Relics | `relicChance` is 0. Guns inherit 1. |
+| Visitor gifts | Both weapons are excluded by name. Visitors choose from every weapon and ignore its tags. |
+
+Trade-request quests ask only for items the player can make, so they drop out with the recipe. Map stockpiles that choose from every weapon stop at a value of 300, below both variants. Other mods can still pick a weapon by name or category.
+
+`generateAllowChance` stays at its default. CE skips weapons with a chance of 0 that traders cannot stock when it decides which ammunition to enable.
+
+Nothing in Core, the DLCs, CE or its two add-ons names either variant outside its own definition, and every emptied tag is still used by other weapons. Of the other installed Workshop mods, only Muzzle Flash names them, and it adds data to definitions that still exist.
+
+A saved bill for a retired variant is dropped on load, and the game logs "Some bills had null recipe after loading". An unfinished one stays as an item without a recipe and can be cancelled to recover materials. Finished weapons are not affected.
+
+A launcher preset and the retirement of its fixed variant belong together. If a rifle's retirement is left out, remove its preset file too. Otherwise launchers appear about twice as often as before.
+
+### What applies in each configuration
+
+| Active add-ons | M16A4 presets | M16A4-GL | AKM presets | AKM-GL |
+| --- | --- | --- | --- | --- |
+| None | No | Not present | No | Not present |
+| CE Attachments | Yes | Retired | No | Fully available |
+| CE Guns | No | Not present | No | Not present |
+| Both | Yes | Retired | Yes | Retired |
+
+The M16A4 accepts the launcher part in every configuration, and the AKM accepts the GP-25 whenever CE Guns is active.
+
 ## Implementation
 
 1. **M16A4.** No new part is needed. Verify the upstream mount and launcher against the table, then retire the fixed variant.
@@ -121,14 +164,29 @@ CE makes ammunition craftable and tradable only when a weapon definition uses it
 
 Keep the part and mount in the CE Guns content, and the retirement patches in the CE Attachments content.
 
+## Static results
+
+Checked on 2026-12-26 with the versions above. RimWorld was not started.
+
+- The Release build finished without warnings, and the generated patches match the table.
+- `check_package.py` passed in all four configurations, with the presets and retirements shown above. It rejected 11 deliberately broken packages, including a GP-25 on the M16A4, an M203-style launcher in the AK mount, and an AKM-GL retired without CE Guns.
+- .NET's XML engine, which the game uses, found every retirement target once in the installed definitions.
+- The preview drew 19 AKM variants with no disconnected layers.
+- Preset odds, ammunition and the effects of retirement come from reading the installed code and definitions.
+
 ## Parity checks before retirement
 
 - [ ] Fitting and removing the launcher at the workbench updates the sprite, stats and fire modes. Removal leaves only the rifle's own modes.
 - [ ] Both barrels fire, switch and reload. Opening the workbench returns ammunition from both.
 - [ ] Ammo type, counts, the selected barrel and the part survive save/load.
-- [ ] NPCs can spawn with the fitted rifle and use it without errors.
+- [ ] NPCs can spawn with the fitted rifle and use it without errors. Over many spawns, both presets appear.
+- [ ] Enemy NPCs that carry a launcher rifle fight a full battle: they fire, reload, take cover, flee and drop the weapon. A captured rifle has an empty launcher that works for the player.
+- [ ] The rifle, part, ammunition and selected barrel survive a full game restart, not only a reload in the same session.
+- [ ] With CE Guns but not CE Attachments, VOG-25 grenades can be crafted, and traders can stock them.
+- [ ] The GP-25 and the grips line up with the AKM in the game and at the workbench.
 - [ ] The fixed variant no longer appears in crafting, new traders, rewards or new pawns. One from an older save still loads, fires and opens at the workbench.
 - [ ] With CE Attachments but not CE Guns, the AKM-GL remains fully available.
+- [ ] A save with a bill and an unfinished fixed variant loads with only the expected message.
 
 If a rifle fails, keep its fixed variant available and record the reason.
 
@@ -137,7 +195,7 @@ If a rifle fails, keep its fixed variant available and record the reason.
 1. Finish the phase 2 foundation. Its AKM pilot leaves out the underbarrel slot.
 2. Add the 15 ordinary CE Guns weapons. The user moved them ahead of the consolidations. They use existing MW2 mounts, except that the AKMS-U gets no underbarrel slot yet.
 3. Run the in-game tests for the Phase 1 weapons, the AKM and the 15 weapons. Done on 2026-12-26; see the [results](../issue_2/03-in-game-results.md).
-4. Implement both consolidations. Decide then whether the AKMS-U also uses `MountUnderbarrel_AK`.
+4. Implement both consolidations. Done, except for the in-game parity checks. Do not merge the retirement patches before those pass.
 5. Add the remaining 12 CE Guns weapons, which need special handling.
 6. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
 

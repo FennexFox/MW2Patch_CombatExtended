@@ -28,10 +28,14 @@ UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
 # CE components needed by the parts that each underbarrel mount accepts.
 MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL},
                "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}}
+# MW2 parts that the upstream patch turns into CE launchers.
+LAUNCHERS = {"Underbarrel_UBGL_Frag"}
 # New mounts that must accept exactly the parts of another mount plus the listed ones.
 MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
 # Core definitions that this fork refers to.
-CORE_DEFS = {"Gun_AssaultRifle"}
+CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
+# Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
+RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
 # Top-level nodes a weapon patch may change besides graphicData and comps.
 EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
 
@@ -144,6 +148,35 @@ def check_presets(presets, weapons, parts, patches):
                 yield f"{name}: {weapon} has no mount {mount}"
             elif part not in parts.get(mount, set()):
                 yield f"{name}: {mount} does not accept {part}"
+
+
+def check_retirement(name, before, after, weapons, presets, launchers, gifts):
+    """Yield problems with a fixed variant whose retirement patch is loaded."""
+    base = RETIRED[name]
+    retired = canonical(before) != canonical(after)
+    if retired != (base in weapons):
+        yield f"{name} is {'retired' if retired else 'still generated'} although {base} is {'' if base in weapons else 'not '}loaded"
+    if not retired:
+        return
+    if not any(preset.findtext("weapon") == base and part.text in launchers
+               for preset in presets for part in preset.iterfind("requiredParts/li/partsDef")):
+        yield f"{name} is retired but no preset gives {base} a launcher"
+    changed = {"recipeMaker", "weaponTags", "thingSetMakerTags", "relicChance", "tradeability"}
+    for tag in sorted({node.tag for node in (*before, *after)} - changed):
+        if canonical(before.find(tag)) != canonical(after.find(tag)):
+            yield f"{name} retirement changes {tag}"
+    for tag in ("recipeMaker", "weaponTags", "thingSetMakerTags"):
+        nodes = after.findall(tag)
+        if len(nodes) != 1 or len(nodes[0]) or nodes[0].get("Inherit") != "False":
+            yield f"{name} still has {tag}"
+    if after.find("recipeMaker").get("IsNull") != "True":
+        yield f"{name} still has a recipe"
+    if [node.text for node in after.findall("tradeability")] != ["Sellable"]:
+        yield f"{name} can be stocked by traders or cannot be sold"
+    if [node.text for node in after.findall("relicChance")] != ["0"]:
+        yield f"{name} can still be a relic"
+    if name not in gifts:
+        yield f"{name} can still be a visitor gift"
 
 
 def check_part_mounts(defs, native):
@@ -337,7 +370,28 @@ def main():
                 weapons = {node.findtext("defName"): node for node in targets if node.tag == "ThingDef"}
                 problems += [f"{label}: {p}" for p in
                              check_presets(presets, weapons, accepted_parts(part_defs), upstream_patches)]
-                print(f"{label}: {len(patched)} weapons patched, {len(presets)} NPC presets")
+                launchers = {node.findtext("defName") for node in part_defs if node.tag == PART
+                             and node.find("modExtensions/li/underBarrelProps") is not None} | LAUNCHERS
+                retired = []
+                for name in (name for name in files if "/Patches/Retirement/" in name):
+                    variant = Path(name).stem
+                    if variant not in RETIRED or variant not in weapons:
+                        problems.append(f"{label}: {name} does not name a loaded fixed variant")
+                        continue
+                    before = deepcopy(weapons[variant])
+                    try:
+                        for operation in ET.fromstring(archive.read(name)):
+                            apply(targets, operation)
+                    except (ValueError, ET.ParseError) as error:
+                        problems.append(f"{label}: {name}: {error}")
+                    gifts = {node.text for node in
+                             targets.iterfind("ThingSetMakerDef[defName='VisitorGift']//filter/disallowedThingDefs/li")}
+                    problems += [f"{label}: {p}" for p in
+                                 check_retirement(variant, before, weapons[variant], weapons, presets, launchers, gifts)]
+                    if canonical(before) != canonical(weapons[variant]):
+                        retired.append(variant)
+                print(f"{label}: {len(patched)} weapons patched, {len(presets)} NPC presets, "
+                      f"retired: {', '.join(retired) or 'none'}")
     for problem in problems:
         print("Problem: " + problem)
     if problems:

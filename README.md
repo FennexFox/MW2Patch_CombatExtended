@@ -5,7 +5,7 @@ Load `ModularWeapons 2` BEFORE CE, and load _this mod_ AFTER CE.
 
 ## RimWorld 1.7
 
-Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, and PKM. The flintlocks, launchers, charge weapons, and flamethrower are not supported yet. Each weapon keeps its original sprite and CE weapon definition.
+Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, and PKM. The flintlocks, launchers, charge weapons, and flamethrower are not supported yet. The CE Guns AKM also accepts a GP-25 grenade launcher part. Each weapon keeps its original sprite and CE weapon definition.
 
 Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. CE Attachments and CE Guns are independent of each other, and the patches for each load only when that add-on is enabled. Both add-ons keep the weapon definitions they use on RimWorld 1.7 in a `1.6` folder.
 
@@ -43,7 +43,7 @@ After packaging, check the ZIP against the upstream archive and the installed mo
 python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 
