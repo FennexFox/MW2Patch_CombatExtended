@@ -1,6 +1,6 @@
 # Part recoil
 
-MW2's suppressors, muzzle brakes, grips, stocks and some barrels, magazines and receivers now change the recoil that Combat Extended fires with. **Every recoil value below is calculated from the definitions. None has been measured in the game.**
+MW2's suppressors, muzzle brakes, grips, stocks and some barrels, magazines and receivers now change the recoil that Combat Extended fires with. The table below is calculated from the definitions. The game was then measured against it, and every value matched. See [in-game results](#in-game-results).
 
 ## Cause
 
@@ -33,7 +33,7 @@ Eight of them raise recoil.
 - **Other weapons.** All supported weapons that accept an affected part have verb recoil above 0 and leave `useEquipmentStatValues` on. No installed mod definition turns it off. A third-party weapon that did would no longer receive the part effect.
 - **Text.** Each part has one recoil entry, so its description shows one line, now labeled "recoil amount" instead of "recoil multiplier". Reductions are green and increases red, because both labels are in MW2's `lessIsBetter` list. The workbench and info card show the changed `Recoil` stat. The multiplier stat is always hidden. The info card's explanation does not name the parts, as with MW2's other stat factors. This does not touch the two known tooltip bugs in magazine size and burst count.
 
-## Before and after
+## Before and after (calculated)
 
 Values are rounded to two decimals. Before the fix, each weapon fired with the recoil in the second column whichever parts were fitted, except that an M203 or GP-25 already reduced it. "Default parts" is the weapon as crafted. MW2's three modular rifles are crafted with parts that affect recoil, so their recoil changes even if the player fits nothing. This is how MW2 works: default parts also apply their other stats, such as mass and cooldown. Lowest and highest cover every combination that the slots allow, without a deployed bipod.
 
@@ -84,7 +84,7 @@ For weapons that take MW2's bipod, the lowest deployed value is ×0.595 (muzzle 
 
 The upstream patch appears to expect these factors to work. It raises the carbine's base recoil from 1.50 to 2.00 and the battle rifle's from 2.00 to 2.50, keeps the old values as comments, and notes that the battle rifle's stats have the stock's effect subtracted. With a −25% stock, the carbine returns to exactly 1.50.
 
-CE's AI also reads recoil when it picks a fire mode, so enemies with these parts may use automatic fire at longer range.
+CE's AI also reads recoil when it picks a fire mode, so enemies with these parts may use automatic fire at longer range. The [battles](#battles) showed this for the battle rifle.
 
 ## Static checks
 
@@ -96,12 +96,47 @@ CE's AI also reads recoil when it picks a fire mode, so enemies with these parts
 
 The unchanged package passed with no add-on, each add-on and both.
 
-## In-game checks still needed
+## In-game results
 
-- [ ] The game starts without patch errors, and all 35 parts and the GP-25 show one recoil line with the right color.
-- [ ] Measured recoil matches the table for each weapon with its default, lowest and highest parts.
-- [ ] Removing a part restores the earlier recoil, also after save/load.
-- [ ] A fitted bipod and the M249's own bipod change recoil once when deployed and closed.
-- [ ] The rifle's recoil is correct after switching to a launcher or underbarrel shotgun and back.
-- [ ] The workbench shows the change once and with the right color for a part that lowers recoil and one that raises it.
-- [ ] A battle with MW2's modular rifles shows no unreasonable accuracy or fire mode choice.
+Tested on 2026-12-26 with RimWorld 1.7.5041 rev1065, Combat Extended 17.8.0.0, Harmony 3.0.5.0, ModularWeapons 2 (Workshop 3497834944), Combat Extended Attachments (3565026147) and Combat Extended Guns (3565025938). Biotech and Odyssey were on. The package was built from `074a052`, with SHA-256 `9ed24de923bb43353e30d14f5e924e3eb0db3cffc42734e27bf9a1fc546defcb`.
+
+A temporary test mod fitted the parts by code and read `RecoilAmount` from the weapon's verb, both at rest and during real shots. "Matches" means within 0.0015 of the unrounded calculated value.
+
+- [x] **Definitions.** All 35 upstream parts and the GP-25 had one `Recoil` factor with the expected value. No part kept the multiplier, and no other part changed recoil. The GP-25 loads only with CE Guns. Each part showed one recoil line with the right sign and color.
+- [x] **Table.** All 26 weapons matched the table with default, lowest and highest parts, and fired with those values. Fitting each affected part on its own also matched. The two machine guns were measured with their bipods closed, so their values were the table's ×1.2 and ×1.5.
+- [x] **MW2's modular rifles.** With default parts, the carbine measured 1.60, the battle rifle 1.875 and the hunting rifle 2.142.
+- [x] **Launcher rifles.** The M16A4 with an M203 measured 1.26, the same as the fixed variant. The AKM with a GP-25 measured 1.552, against 1.55.
+- [x] **Removal.** Removing a part restored the earlier recoil. It also did on the 37 weapons with affected parts that were loaded from a save. The hunting rifle's barrel slot cannot be empty, so its default barrel stays and keeps its +5%.
+- [x] **Save and restart.** 92 weapons kept their recoil, parts, selected barrel and deployed bipod after a full restart.
+- [x] **Bipods.** On all 14 weapons that took a bipod, deploying and closing it multiplied recoil once. The M249 with a grip measured 1.425 closed and 1.069 deployed, and the M60 1.781 and 1.069. The lowest deployed values of the modular rifles were 0.63, 0.6125 and 0.4284, as calculated.
+- [x] **Launchers.** With a launcher or underbarrel shotgun selected, CE used the rifle's recoil, and its single shot had no recoil deviation. The rifle's recoil was correct after switching back. This was checked on five combinations, covering all three launchers.
+- [x] **Workbench and info card.** The muzzle brake showed 1.28 with a green −0.22 on the M16A4. The DMR magazine showed 2.00 with a red +0.4 on the carbine. Each appeared once. The info card also showed recoil once, with the fired value.
+- [x] **Saves from before the fix.** A save made with the previous package held the three modular rifles at 2.00, 2.50 and 2.04. They loaded at 1.60, 1.875 and 2.142 and fired normally. An older save with 43 affected weapons, 15 of them modular rifles, also loaded with the calculated values, and those 15 rifles fired.
+- [x] **Add-ons.** The game started without patch errors with no add-on, each add-on and both. The table also matched for the 12, 15 and 23 affected weapons available in the other three configurations.
+
+The only startup error came from two installed copies of an unrelated mod.
+
+### Battles
+
+Six enemies with level 10 shooting attacked six colonists with bolt-action rifles, twice for each row. The battles were not seeded, so the numbers of wounds and casualties cannot be compared. Deviation is the average recoil deviation per shot.
+
+| Rifle | Package and parts | Recoil | Shots | Fire modes | Sideways | Vertical |
+| --- | --- | --- | --- | --- | --- | --- |
+| Assault carbine | Before the fix, default | 2.00 | 231, 173 | automatic | 0.67°, 0.63° | 1.11°, 1.12° |
+| Assault carbine | Default | 1.60 | 174, 333 | 63% and 94% automatic, otherwise burst | 0.46°, 0.52° | 0.79°, 0.93° |
+| Assault carbine | Lowest | 0.58 | 109, 111 | automatic | 0.20°, 0.20° | 0.31°, 0.27° |
+| Battle rifle | Before the fix, default | 2.50 | 71, 78 | burst | 0.47°, 0.49° | 0.83°, 0.84° |
+| Battle rifle | Default | 1.875 | 192, 136 | automatic | 0.62°, 0.56° | 1.08°, 1.05° |
+| Battle rifle | Lowest | 0.475 | 126, 84 | automatic | 0.17°, 0.16° | 0.28°, 0.28° |
+| Hunting rifle | Before the fix, default | 2.04 | 21, 42 | single | 0° | 0° |
+| Hunting rifle | Default | 2.142 | 22, 35 | single | 0° | 0° |
+| Hunting rifle | Lowest | 0.286 | 37, 39 | single | 0° | 0° |
+
+Enemies with the default battle rifle switched from burst to automatic fire. They fired about twice as many shots, and the average deviation rose because the bursts were longer. Aimed shots stayed the normal choice, and the lowest recoil did not cause unusual behavior. No balance value was changed.
+
+### Not tested
+
+- Fitting parts with mouse clicks. The parts were fitted by code while the workbench window was open.
+- Every combination of parts. The game measured each part alone, plus the default, lowest and highest sets.
+- Battles at a fixed range, or with the add-on weapons.
+- A long-running colony or other mod lists.
