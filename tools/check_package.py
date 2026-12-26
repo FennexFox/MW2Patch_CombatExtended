@@ -293,7 +293,8 @@ def check_archive(archive, assembly, upstream):
     sources = {p: ROOT / "packaging" / p for p in ("About/About.xml", "loadFolders.xml")}
     sources["LICENCE"] = ROOT / "LICENCE"
     for folder in ("Common", "CEAttachments", "CEGuns"):
-        sources |= {p.relative_to(ROOT).as_posix(): p for p in (ROOT / folder).rglob("*.xml")}
+        sources |= {p.relative_to(ROOT).as_posix(): p
+                    for pattern in ("*.xml", "*.png") for p in (ROOT / folder).rglob(pattern)}
     for name, path in sources.items():
         if name not in names or archive.read(name) != path.read_bytes():
             yield f"{name} is missing or differs from the repository"
@@ -359,7 +360,8 @@ def main():
                 texture_dirs = [folder / "Textures" for mod in mods for folder in content_dirs(mod)]
 
                 def has_texture(path):
-                    return any((folder / f"{path}.png").is_file() for folder in texture_dirs)
+                    return (any((folder / f"{path}.png").is_file() for folder in texture_dirs)
+                            or any(f"{folder}/Textures/{path}.png" in names for folder in loaded))
 
                 # Only weapon definitions are patched, so leave the rest out of the search.
                 targets = ET.Element("Defs")

@@ -157,7 +157,8 @@ def main():
         if parent is not None:
             parts.append((node, parent.findtext("attachedTo")))
     textures = {}
-    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns)]
+    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns,
+                                               args.patch_root / "CEAttachments", args.patch_root / "CEGuns")]
     args.output.mkdir(parents=True, exist_ok=True)
     for folder in ("Common/Patches/Weapons/CECore", "CEAttachments/Patches/Weapons", "CEGuns/Patches/Weapons"):
         for filename in sorted((args.patch_root / folder).glob("*.xml")):

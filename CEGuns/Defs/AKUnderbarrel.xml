@@ -26,7 +26,7 @@
     <description>A 40mm grenade launcher that mounts under the barrel of an AK rifle. It fires caseless VOG-25 grenades.</description>
     <attachedTo>MountUnderbarrel_AK</attachedTo>
     <graphicData>
-      <texPath>ModularParts/Common/Underbarrel/UBGL</texPath>
+      <texPath>ModularParts/MW2CE/Underbarrel/GP25</texPath>
       <graphicClass>Graphic_Single</graphicClass>
     </graphicData>
     <GUIScale>1.5</GUIScale>
