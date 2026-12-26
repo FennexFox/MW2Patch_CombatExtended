@@ -41,7 +41,7 @@
         <SwayFactor>0.15</SwayFactor>
       </statOffsets>
       <statFactors>
-        <CE_RangedWeapon_RecoilMultiplier>-0.17</CE_RangedWeapon_RecoilMultiplier>
+        <Recoil>-0.17</Recoil>
       </statFactors>
       <offHandOffset>(0.05, 0, -0.1)</offHandOffset>
     </effects>

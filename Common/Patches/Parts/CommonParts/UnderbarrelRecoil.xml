@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- CE fires with the weapon's Recoil stat and ignores CE_RangedWeapon_RecoilMultiplier when that stat is set. -->
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/ModularWeapons2.ModularPartsDef[defName="Underbarrel_UBGL_Frag"]/effects/statFactors/CE_RangedWeapon_RecoilMultiplier</xpath>
+    <value>
+      <Recoil>-0.16</Recoil>
+    </value>
+  </Operation>
+</Patch>

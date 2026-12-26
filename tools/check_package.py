@@ -100,6 +100,29 @@ def apply(defs, operation):
         raise ValueError(f"unsupported operation {kind}")
 
 
+def patch_order(name):
+    """Sort patch files as RimWorld does: shallow folders first, then by name."""
+    return name.count("/"), name.lower().split("/")
+
+
+def check_part_patches(defs, archive, own):
+    """Yield problems with this fork's patches to parts that the upstream patch also changes."""
+    names = [name for name in archive.namelist()
+             if name.startswith("Common/Patches/Parts/") and name.endswith(".xml")]
+    for name in sorted(names, key=patch_order):
+        for operation in ET.fromstring(archive.read(name)):
+            try:
+                apply(defs, operation)
+            except (AttributeError, StopIteration, TypeError, ValueError) as error:
+                # The upstream patches use operations that this script does not model.
+                if name in own:
+                    yield f"{name}: {error}"
+    for part in LAUNCHERS:
+        factors = defs.find(f"{PART}[defName='{part}']/effects/statFactors")
+        if factors is None or factors.find("Recoil") is None or factors.find("CE_RangedWeapon_RecoilMultiplier") is not None:
+            yield f"{part} does not change the Recoil stat that CE fires with"
+
+
 def active_nodes(root, active):
     """Return the definitions in a file whose MayRequire mods are all active."""
     return [node for node in root
@@ -306,10 +329,14 @@ def main():
     with ZipFile(args.package) as archive:
         with ZipFile(args.upstream) as upstream:
             problems += check_archive(archive, args.assembly, upstream)
+            own = set(archive.namelist()) - set(upstream.namelist())
         names = set(archive.namelist())
         folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
         upstream_patches = [ET.fromstring(archive.read(name)) for name in sorted(names)
                             if name.startswith("Common/Patches/") and name.endswith(".xml")]
+        shared = ET.Element("Defs")
+        shared.extend(deepcopy(node) for node in defs[args.mw2] if node.tag == PART)
+        problems += check_part_patches(shared, archive, own)
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
         problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
         for folder, needs in folders:
