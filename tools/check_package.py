@@ -5,12 +5,15 @@ the optional add-ons. Upstream patches, XML inheritance and C# behavior are not 
 """
 
 import argparse
+import hashlib
 import sys
 from copy import deepcopy
 from itertools import combinations
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
+
+from package_mod import UPSTREAM_SHA256
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,7 +168,7 @@ def check_weapon(before, after, mounts, has_texture):
             yield f"uses missing texture {node.text}"
 
 
-def check_archive(archive, assembly):
+def check_archive(archive, assembly, upstream):
     """Yield problems with the ZIP itself."""
     names = archive.namelist()
     if bad := archive.testzip():
@@ -183,6 +186,7 @@ def check_archive(archive, assembly):
             except ET.ParseError as error:
                 yield f"{name}: {error}"
     sources = {p: ROOT / "packaging" / p for p in ("About/About.xml", "loadFolders.xml")}
+    sources["LICENCE"] = ROOT / "LICENCE"
     for folder in ("Common", "CEAttachments", "CEGuns"):
         sources |= {p.relative_to(ROOT).as_posix(): p for p in (ROOT / folder).rglob("*.xml")}
     for name, path in sources.items():
@@ -191,11 +195,17 @@ def check_archive(archive, assembly):
     for name in names:
         if name.startswith((CORE_PATCHES, "CEAttachments/", "CEGuns/")) and name not in sources:
             yield f"{name} is not in the repository"
+    for name in upstream.namelist():
+        if name.endswith("/") or name == DLL or name in sources:
+            continue
+        if name not in names or archive.read(name) != upstream.read(name):
+            yield f"{name} is missing or differs from the upstream release"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("package", type=Path, help="ZIP written by package_mod.py")
+    parser.add_argument("--upstream", type=Path, required=True, help="Original MW2_CE.zip from Alpha0.3.3")
     parser.add_argument("--assembly", type=Path, help="Built integration DLL",
                         default=ROOT / "MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll")
     parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
@@ -203,12 +213,15 @@ def main():
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
     parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
     args = parser.parse_args()
+    if hashlib.sha256(args.upstream.read_bytes()).hexdigest() != UPSTREAM_SHA256:
+        parser.error("Expected the original Alpha0.3.3 release archive.")
     addons = [args.attachments, args.guns]
     ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
     problems = []
     with ZipFile(args.package) as archive:
-        problems += check_archive(archive, args.assembly)
+        with ZipFile(args.upstream) as upstream:
+            problems += check_archive(archive, args.assembly, upstream)
         names = set(archive.namelist())
         folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
