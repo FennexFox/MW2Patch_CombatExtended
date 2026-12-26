@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- The GP-25 locks onto the barrel of an AK. Grips and bipods need the rail that this mount adds for them. -->
+  <ModularWeapons2.ModularPartsMountDef>
+    <defName>MountUnderbarrel_AK</defName>
+    <label>underbarrel</label>
+    <labelShort>under- barrel</labelShort>
+    <allowEmpty>true</allowEmpty>
+    <canAdaptAs>
+      <li>
+        <mountDef>MountUnderbarrel_Mid</mountDef>
+        <offset>(0, -0.01)</offset>
+        <adapterGraphic>
+          <texPath>ModularParts/Adapters/Downward</texPath>
+          <graphicClass>Graphic_Single</graphicClass>
+        </adapterGraphic>
+      </li>
+    </canAdaptAs>
+  </ModularWeapons2.ModularPartsMountDef>
+
+  <!-- Launcher values come from CE_Gun_AKMGL. The stat changes and cost are its differences from CE_Gun_AKM. -->
+  <ModularWeapons2.ModularPartsDef>
+    <defName>Underbarrel_GP25</defName>
+    <label>GP-25 underbarrel launcher</label>
+    <labelShort>GP-25</labelShort>
+    <description>A 40mm grenade launcher that mounts under the barrel of an AK rifle. It fires caseless VOG-25 grenades.</description>
+    <attachedTo>MountUnderbarrel_AK</attachedTo>
+    <graphicData>
+      <texPath>ModularParts/Common/Underbarrel/UBGL</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <GUIScale>1.5</GUIScale>
+    <costList>
+      <Steel>30</Steel>
+      <ComponentIndustrial>2</ComponentIndustrial>
+    </costList>
+    <effects>
+      <statOffsets>
+        <Mass>1.5</Mass>
+        <Bulk>3.23</Bulk>
+        <SwayFactor>0.15</SwayFactor>
+      </statOffsets>
+      <statFactors>
+        <CE_RangedWeapon_RecoilMultiplier>-0.17</CE_RangedWeapon_RecoilMultiplier>
+      </statFactors>
+      <offHandOffset>(0.05, 0, -0.1)</offHandOffset>
+    </effects>
+    <researchPrerequisites>
+      <li>Mortars</li>
+    </researchPrerequisites>
+    <modExtensions>
+      <li Class="MW2Patch_CombatExtended.MW2PartsExtension_CEUnderbarrel">
+        <underBarrelProps>
+          <underBarrelLabel>switch to grenade launcher</underBarrelLabel>
+          <propsUnderBarrel>
+            <magazineSize>1</magazineSize>
+            <reloadTime>3</reloadTime>
+            <ammoSet>AmmoSet_40x53mmVOG25Grenade</ammoSet>
+          </propsUnderBarrel>
+          <verbPropsUnderBarrel>
+            <recoilAmount>2.71</recoilAmount>
+            <verbClass>CombatExtended.Verb_ShootCE</verbClass>
+            <hasStandardCommand>true</hasStandardCommand>
+            <defaultProjectile>Bullet_40x53mmVOG25Grenade_HE</defaultProjectile>
+            <warmupTime>1.1</warmupTime>
+            <range>40</range>
+            <targetParams>
+              <canTargetLocations>true</canTargetLocations>
+            </targetParams>
+            <soundCast>InfernoCannon_Fire</soundCast>
+            <soundCastTail>GunTail_Medium</soundCastTail>
+            <muzzleFlashScale>9</muzzleFlashScale>
+          </verbPropsUnderBarrel>
+          <propsFireModesUnderBarrel>
+            <aiUseBurstMode>FALSE</aiUseBurstMode>
+            <aiAimMode>AimedShot</aiAimMode>
+            <aimedBurstShotCount>1</aimedBurstShotCount>
+          </propsFireModesUnderBarrel>
+        </underBarrelProps>
+      </li>
+    </modExtensions>
+  </ModularWeapons2.ModularPartsDef>
+</Defs>

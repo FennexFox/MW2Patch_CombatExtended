@@ -25,7 +25,10 @@ MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
 BIPOD = "CombatExtended.CompProperties_BipodComp"
 UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
 # CE components needed by the parts that each underbarrel mount accepts.
-MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL}}
+MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL},
+               "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}}
+# New mounts that must accept exactly the parts of another mount plus the listed ones.
+MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
 # Top-level nodes a weapon patch may change besides graphicData and comps.
 EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
 
@@ -115,6 +118,15 @@ def check_part_mounts(defs, native):
     for mount in after.keys() - before.keys():
         if not after[mount] or any(part.startswith("unknown") for part in after[mount]):
             yield f"{mount} accepts no parts or uses an unknown mount"
+        if mount in MOUNT_PARTS:
+            like, extra = MOUNT_PARTS[mount]
+            if after[mount] != after[like] | extra:
+                yield f"{mount} does not accept exactly {like}'s parts and {', '.join(sorted(extra))}"
+    # A part on an unlisted mount would silently never be offered.
+    known = {node.findtext("defName") for node in native}
+    for node in defs:
+        if node.tag == PART and node.findtext("defName") not in known and node.findtext("attachedTo") not in after:
+            yield f"{node.findtext('defName')} attaches to an unknown mount"
 
 
 def draw_size(node):
@@ -266,6 +278,10 @@ def main():
                     except (ValueError, ET.ParseError) as error:
                         problems.append(f"{label}: {name}: {error}")
                 problems += [f"{label}: {p}" for p in check_part_mounts(part_defs, part_native)]
+                own = [node for node in part_defs if node.findtext("defName") not in
+                       {native_node.findtext("defName") for native_node in part_native}]
+                problems += [f"{label}: {node.findtext('defName')} uses missing texture {path.text}"
+                             for node in own for path in node.iter("texPath") if not has_texture(path.text)]
                 mounts = {node.findtext("defName") for node in part_defs if node.tag == MOUNT}
                 patched = [node for node in targets if canonical(node) != canonical(native[node.findtext("defName")])]
                 if len(patched) != len(patches):

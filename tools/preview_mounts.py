@@ -136,9 +136,9 @@ def main():
     args = parser.parse_args()
     common = args.mw2 / "Common"
     defs = ET.Element("Defs")
-    for folder in (common / "Defs" / "CommonParts", args.patch_root / "CEAttachments" / "Defs"):
-        for filename in sorted(folder.glob("*.xml")):
-            defs.extend(ET.parse(filename).getroot())
+    for folder in (common / "Defs" / "CommonParts", args.patch_root / "CEAttachments/Defs", args.patch_root / "CEGuns/Defs"):
+        for filename in sorted(folder.rglob("*.xml")):
+            defs.extend(node for node in ET.parse(filename).getroot() if node.tag in (MOUNT, PART))
     for filename in sorted((args.patch_root / "CEAttachments/Patches/Parts").glob("*.xml")):
         for operation in ET.parse(filename).getroot():
             apply(defs, operation)
