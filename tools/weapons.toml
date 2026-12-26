@@ -12,6 +12,11 @@
 # sight.at   Where the bottom of the sight rail rests. The generator adds the adapter height.
 # muzzle.at  Center of the muzzle mount.
 # side.at    Center of the side device.
+# underbarrel.at  Where the top of the underbarrel rail rests. The generator subtracts
+#            the adapter depth and adds the CE components that the mount's parts need.
+#            Short takes vertical grips, Mid adds the angled grip and bipod, and Long adds
+#            the launcher and shotgun. Weapons with a Bipod_ tag already have a CE bipod,
+#            so they can use Short only.
 #
 # CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
 
@@ -119,6 +124,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/SWGovernor"
 draw_size = 0.92
 type = "handgun"
+note = "No underbarrel slot: the revolver has no rail below the barrel."
 sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.02, 0.16] }
 muzzle = { mount = "MountMuzzle_Revolver", at = [0.21, 0.123] }
 side = { at = [0.1, 0.1] }
@@ -129,7 +135,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/Winchester94"
 draw_size = 1.3
 type = "long"
-note = "The magazine tube runs to the muzzle, so there is no muzzle slot."
+note = "The magazine tube runs to the muzzle, so there is no muzzle slot. The magazine tube also leaves no room for an underbarrel slot."
 sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.05, 0.018] }
 side = { at = [0.12, -0.006] }
 
@@ -139,9 +145,11 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/USAS12"
 draw_size = 1.1
 type = "long"
+note = "Grips only: a bipod does not suit a short-range automatic shotgun."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.12, 0.108] }
 muzzle = { mount = "MountMuzzle_Shotgun", at = [0.443, 0.01] }
 side = { at = [0.2, 0.035] }
+underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.18, -0.04] }
 
 [[weapon]]
 def = "CE_Gun_SigMCX"
@@ -149,15 +157,18 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/MCX"
 draw_size = 0.83
 type = "long"
+note = "The accessory rail on the handguard takes every underbarrel part."
 sight = { mount = "MountSight_Short", adapter = "Upward", at = [0.0, 0.07] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.0] }
 side = { at = [0.24, 0.025] }
+underbarrel = { mount = "MountUnderbarrel_Long", adapter = "Downward", at = [0.23, -0.045] }
 
 [[weapon]]
 def = "CE_Gun_AKMSU"
 folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/AKMS-U"
 type = "long"
+note = "The underbarrel slot waits for the AK mount planned with the AKM-GL merge."
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.05, 0.038] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.395, 0.004] }
 side = { at = [0.2, 0.025] }
@@ -168,9 +179,11 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/FNFAL"
 draw_size = 1.25
 type = "long"
+note = "The handguard has room for grips and a bipod, but not for a launcher made for AR-style rails."
 sight = { mount = "MountSight_Long", adapter = "Upward_Bridge", at = [-0.1, 0.035] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.002] }
 side = { at = [0.2, 0.01] }
+underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.15, -0.024] }
 
 [[weapon]]
 def = "CE_Gun_MiniFourteen"
@@ -178,9 +191,11 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/Mini14"
 draw_size = 1.2
 type = "long"
+note = "The stock takes a clamp-on grip or bipod, but not a launcher."
 sight = { mount = "MountSight_Long", adapter = "Upward", at = [0.0, 0.05] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.035] }
 side = { at = [0.17, 0.03] }
+underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.16, -0.02] }
 
 [[weapon]]
 def = "CE_Gun_SKS"
@@ -188,6 +203,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/SKS"
 draw_size = 1.32
 type = "long"
+note = "No underbarrel slot: the folding bayonet stows below the barrel."
 sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.1, 0.03] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.44, 0.0] }
 side = { at = [0.14, 0.01] }
@@ -198,9 +214,10 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/SVD"
 draw_size = 1.33
 type = "long"
-note = "The sprite already shows a scope, so there is no sight slot."
+note = "The sprite already shows a scope, so there is no sight slot. The handguard takes a clamp-on grip or bipod, but not a launcher."
 muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.002] }
 side = { at = [0.12, 0.015] }
+underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.1, -0.026] }
 
 [[weapon]]
 def = "CE_Gun_HecateTwo"
@@ -208,7 +225,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/HecateII"
 draw_size = 1.6
 type = "long"
-note = "The sprite already shows a scope and a muzzle brake, so only the side slot is free."
+note = "The sprite already shows a scope and a muzzle brake, so only the side slot is free. The native bipod folds below the barrel, so there is no underbarrel slot."
 side = { at = [0.14, 0.005] }
 
 [[weapon]]
@@ -217,7 +234,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/PTRS"
 draw_size = 1.7
 type = "long"
-note = "The native muzzle brake stays in place, so there is no muzzle slot."
+note = "The native muzzle brake stays in place, so there is no muzzle slot. The native bipod takes the underbarrel position."
 sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.15, 0.042] }
 side = { at = [0.12, 0.01] }
 
@@ -227,9 +244,10 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/M249"
 draw_size = 1.2
 type = "long"
-note = "Like the MW2 LMG, machine guns have no muzzle slot."
+note = "Like the MW2 LMG, machine guns have no muzzle slot. Grips only: CE already gives it a bipod."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.12, 0.06] }
 side = { at = [0.17, 0.0] }
+underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.19, -0.085] }
 
 [[weapon]]
 def = "CE_Gun_MSixty"
@@ -237,9 +255,10 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/M60"
 draw_size = 1.25
 type = "long"
-note = "Like the MW2 LMG, machine guns have no muzzle slot."
+note = "Like the MW2 LMG, machine guns have no muzzle slot. Grips only: CE already gives it a bipod."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.17, 0.072] }
 side = { at = [0.19, -0.01] }
+underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.13, -0.078] }
 
 [[weapon]]
 def = "CE_Gun_RPD"
@@ -247,7 +266,7 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/RPD"
 draw_size = 1.2
 type = "long"
-note = "Like the MW2 LMG, machine guns have no muzzle slot."
+note = "Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the barrel, so there is no underbarrel slot."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.135, 0.027] }
 side = { at = [0.08, -0.008] }
 
@@ -257,6 +276,6 @@ folder = "CEGuns/Patches/Weapons"
 texture = "Things/Weapons/PKM"
 draw_size = 1.3
 type = "long"
-note = "Like the MW2 LMG, machine guns have no muzzle slot."
+note = "Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the barrel, so there is no underbarrel slot."
 sight = { mount = "MountSight_Mid", adapter = "Upward_Short", at = [-0.165, 0.055] }
 side = { at = [0.12, -0.006] }

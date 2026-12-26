@@ -13,8 +13,28 @@ SCALES = {"long": 0.75, "handgun": 1}
 # Distance from the center of each 128 px adapter texture to its bottom edge. The None
 # entry is a sight without an adapter.
 ADAPTER_HEIGHT = {"Upward": 6 / 128, "Upward_Short": 6 / 128, "Upward_Bridge": 10 / 128, None: 3 / 128}
-WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side"}
-SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"}}
+# The same for underbarrel rails, measured to the top edge.
+RAIL_DEPTH = {"Downward": 5 / 128, "Downward_Short": 6 / 128, "Downward_Bridge": 10 / 128}
+UNDERBARREL_COMP = ['<li Class="CombatExtended.CompProperties_UnderBarrel"/>']
+# Both components stay inactive until a part supplies its own settings.
+BIPOD_COMP = """<li Class="CombatExtended.CompProperties_BipodComp">
+  <catDef>MW2CE_noBipod</catDef>
+  <additionalrange>0</additionalrange>
+  <recoilMulton>1</recoilMulton>
+  <recoilMultoff>1</recoilMultoff>
+  <warmupMult>1</warmupMult>
+  <warmupPenalty>1</warmupPenalty>
+  <swayMult>1</swayMult>
+  <swayPenalty>1</swayPenalty>
+  <ticksToSetUp>0</ticksToSetUp>
+</li>""".splitlines()
+# CE components needed by the parts that each underbarrel mount accepts.
+UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD_COMP,
+                     "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP}
+WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
+               "underbarrel"}
+SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
+             "underbarrel": {"mount", "adapter", "at"}}
 
 
 def number(value):
@@ -49,6 +69,11 @@ def patch_xml(weapon):
         mounts += mount_xml(muzzle["mount"], *muzzle["at"], scale, None, 1)
     if side := weapon.get("side"):
         mounts += mount_xml("MountTacDevice_Side", *side["at"], scale, "Side", 2)
+    comps = []
+    if under := weapon.get("underbarrel"):
+        x, rail = under["at"]
+        comps = UNDERBARREL_COMPS[under["mount"]]
+        mounts += mount_xml(under["mount"], x, rail - RAIL_DEPTH[under["adapter"]] * scale, scale, under["adapter"], -1)
     if not mounts:
         raise ValueError("no slots")
     note = weapon.get("note", "")
@@ -59,6 +84,7 @@ def patch_xml(weapon):
     # MW2 draws the sprite and its parts on a canvas twice the sprite size.
     draw_size = number(weapon.get("draw_size", 1) * 2)
     mounts = "\n".join(" " * 14 + line for line in mounts)
+    comps = "".join("\n" + " " * 10 + line for line in comps)
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- {MARKER} -->
 <Patch>
@@ -96,7 +122,7 @@ def patch_xml(weapon):
             <partsMounts>
 {mounts}
             </partsMounts>
-          </li>
+          </li>{comps}
         </value>
       </li>
     </operations>

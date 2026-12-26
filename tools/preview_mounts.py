@@ -11,6 +11,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[1]
 CELL = (450, 224)
 QUAD = 250
+# The upstream patch removes these MW2 parts when CE is loaded.
+REMOVED = {"Underbarrel_UBGL_Smoke", "Underbarrel_UBGL_EMP", "Underbarrel_UHcB",
+           "Underbarrel_UBShotgun_Mini", "Underbarrel_UBGLOdyssey"}
 
 
 def vector(node, tag, default):
@@ -141,6 +144,8 @@ def main():
     parts = []
     for node in definitions:
         if node.get("Abstract", "").lower() == "true" or not node.findtext("graphicData/texPath"):
+            continue
+        if node.findtext("defName") in REMOVED:
             continue
         parent = node
         while parent is not None and not parent.findtext("attachedTo"):

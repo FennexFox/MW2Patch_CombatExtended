@@ -17,6 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
 CORE_PATCHES = "Common/Patches/Weapons/CECore/"
 MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
+BIPOD = "CombatExtended.CompProperties_BipodComp"
+UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
+# CE components needed by the parts that each underbarrel mount accepts.
+MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL}}
 # Top-level nodes a weapon patch may change besides graphicData and comps.
 EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
 
@@ -115,6 +119,18 @@ def check_weapon(before, after, mounts, has_texture):
             yield f"uses unknown mount {mount}"
         if used.count(mount) > 1:
             yield f"repeats mount {mount}"
+    needed = set().union(*(MOUNT_COMPS.get(mount, set()) for mount in used))
+    added = [c.get("Class") for c in new[len(old):] if c.get("Class") in (BIPOD, UNDERBARREL)]
+    if sorted(added) != sorted(needed):
+        yield f"adds components {sorted(added)} but its mounts need {sorted(needed)}"
+    if any(c.findtext("catDef") != "MW2CE_noBipod" for c in new[len(old):] if c.get("Class") == BIPOD):
+        yield "adds a bipod that works without a part"
+    # CE gives every weapon with a Bipod_ tag its own bipod component at startup.
+    native = {c.get("Class") for c in old}
+    if any((tag.text or "").startswith("Bipod_") for tag in before.findall("weaponTags/li")):
+        native.add(BIPOD)
+    for name in sorted(native & set(added)):
+        yield f"adds a second {name.rsplit('_', 1)[-1]}"
     for node in modular[0].iter("texPath"):
         if not has_texture(node.text):
             yield f"uses missing texture {node.text}"

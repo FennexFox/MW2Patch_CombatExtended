@@ -1,12 +1,12 @@
 # CE Guns foundation and AKM pilot
 
-[Issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) covers 28 CE Guns weapons. This first slice adds conditional loading, packaging and preview support for the add-on, plus one weapon: `CE_Gun_AKM`. The other 27 weapons are not part of it.
+[Issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) covers 28 CE Guns weapons. This first slice adds conditional loading, packaging and preview support for the add-on, plus one weapon: `CE_Gun_AKM`. The [second slice](02-ordinary-guns.md) adds 15 ordinary weapons. The remaining 12 need special handling and come after the in-game tests.
 
 ## Decisions
 
 - `CE_Gun_AKM` is the pilot. Its receiver, barrel and handguard have the same outline as the AKM-GL sprite supported in Phase 1, so the muzzle and side-device offsets carry over.
 - The installed definition has no `drawSize`, so its effective size is 1. MW2 composites on a canvas twice the sprite size, so the patch sets 2.
-- The pilot has no underbarrel slot. A later step will merge the AKM-GL into the AKM and add a GP-25 part with an AK-specific underbarrel mount. Adding a generic MW2 underbarrel mount now would mean changing the slot again.
+- The pilot has no underbarrel slot. The [integration plan](../issue_6/01-integrated-variants.md) merges the AKM-GL into the AKM and adds a GP-25 part with an AK-specific underbarrel mount. This reason applies only to the AK family. Adding a generic MW2 underbarrel mount now would mean changing the slot again.
 
 ## Part scale
 
@@ -31,7 +31,7 @@ Checked on 2026-12-26 against the installed RimWorld 1.7.5041 rev1065, CE 17.8.0
 
 ## Pending in-game checks
 
-Nothing in this slice has been run in the game. Test the packaged ZIP in this order and fix any failure in the first group before adding weapons.
+Nothing in this slice has been run in the game. The installed game will move to the stable branch first, so rebuild the DLL against it and repackage before testing. Test the packaged ZIP in this order and fix any failure in the first group before adding weapons.
 
 1. CE Guns disabled: startup log, then the ten Phase 1 weapons at the workbench, including fitting, removal and save/load. Seven of them have new part scales and sight offsets, so inspect their placement again. Check icon sizes on the M16A4-GL, Savage 2400 and TP-82, where CE Attachments now sets `uiIconScale`. The Phase 1 mounts do not accept bipods, so check bipod recoil and warmup on a weapon that does, such as the vanilla assault rifle. CE 17.8 applies those penalties differently.
 2. CE Guns enabled, with and without CE Attachments: startup log, then the AKM's size on the ground, in hand and as an icon, all three slots, ammo switching and reloading, fire and aim modes, and save/load of a customized rifle.
