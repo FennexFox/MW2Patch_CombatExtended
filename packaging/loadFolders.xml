@@ -8,5 +8,6 @@
     <li IfModActive="CETeam.CombatExtendedAttachments,CETeam.CombatExtendedArmory">CEAttachmentsOrArmory</li>
     <li IfModActive="CETeam.CombatExtendedGuns">CEGuns</li>
     <li IfModActive="CETeam.CombatExtendedGuns,CETeam.CombatExtendedArmory">CEGunsOrArmory</li>
+    <li IfModActive="CETeam.CombatExtendedArmory">CEArmory</li>
   </v1.7>
 </loadFolders>
