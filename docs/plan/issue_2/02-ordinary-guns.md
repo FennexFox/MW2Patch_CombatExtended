@@ -62,4 +62,4 @@ A test program outside the game called the installed CE methods with the patches
 - [x] Vanilla M16A4 (`Gun_AssaultRifle`): fit a bipod and the launcher in turn, and repeat the bipod and launcher checks.
 - [x] A CE weapon with a native bipod and no MW2 slots: unchanged behavior.
 
-The other 12 weapons are not included: three flintlocks, the RPG-7, the Milkor MGL, six charge weapons and the flamethrower. Their part choices and special behavior come next.
+The other 12 weapons are not included: three flintlocks, the RPG-7, the Milkor MGL, six charge weapons and the flamethrower. [Special CE Guns weapons](05-special-guns.md) covers their part choices and special behavior.
