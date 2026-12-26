@@ -38,6 +38,9 @@ namespace MW2Patch_CombatExtended {
                 AccessTools.PropertyGetter(typeof(CompUnderBarrel), nameof(CompUnderBarrel.DefVerbProps)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUB_DefVerbProps), null));
             harmony.Patch(
+                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.PostExposeData)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUB_PostExposeData), null));
+            harmony.Patch(
                 AccessTools.Method(typeof(ThingWithComps), nameof(ThingWithComps.GetCompByDefType)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_GetCompByDefType), null));
             harmony.Patch(
@@ -219,6 +222,11 @@ namespace MW2Patch_CombatExtended {
                 __instance._defVerbProps = compMW.VerbPropertiesForOverride.FirstOrFallback(null);
             }
             return true;
+        }
+        static void Prefix_CompUB_PostExposeData(CompUnderBarrel __instance) {
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && __instance.usingUnderBarrel) {
+                MW2CE_BreakpointActions.RestoreUnderBarrel(__instance);
+            }
         }
         static void Postfix_CompFireModeInit(/*CompFireModes __instance, */ref Verb ___verbInt) {
             ___verbInt = null;
