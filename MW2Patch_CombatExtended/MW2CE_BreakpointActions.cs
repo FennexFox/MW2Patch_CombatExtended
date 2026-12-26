@@ -153,6 +153,9 @@ namespace MW2Patch_CombatExtended {
                 compUnderBarrel.props = desiredUnderBarrelProps;
             }
 
+            // MW2's new verbs include neither the bipod state nor the selected underbarrel weapon.
+            RefreshPrimaryVerbProps(thing);
+
             if (compUnderBarrel != null) {
                 // The DefVerbProps prefix repopulates this from MW2's latest verb override.
                 // Do not switch barrels here: an active KSG secondary magazine must stay active.
@@ -169,7 +172,6 @@ namespace MW2Patch_CombatExtended {
 
                     var primaryVerb = compUnderBarrel.CompEq?.PrimaryVerb;
                     if (primaryVerb != null && secondaryProps?.verbPropsUnderBarrel != null) {
-                        primaryVerb.verbProps = secondaryProps.verbPropsUnderBarrel;
                         AccessTools.Field(typeof(Verb), "cachedTicksBetweenBurstShots")?.SetValue(primaryVerb, null);
                     }
 
@@ -178,6 +180,51 @@ namespace MW2Patch_CombatExtended {
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Rebuilds the primary verb's properties from MW2's current values, the bipod state and the
+        /// selected barrel. Every call starts from unmodified values and assigns a copy, so repeated
+        /// calls cannot stack multipliers or change shared properties.
+        /// </summary>
+        public static void RefreshPrimaryVerbProps(ThingWithComps weapon) {
+            var compMW = weapon?.TryGetComp<CompModularWeapon>();
+            var compBipod = weapon?.TryGetComp<BipodComp>();
+            var compUnderBarrel = weapon?.TryGetComp<CompUnderBarrel>();
+            if (compMW == null || (compBipod == null && compUnderBarrel == null)) {
+                return;
+            }
+            var verb = weapon.TryGetComp<CompEquippable>()?.PrimaryVerb;
+            if (verb == null) {
+                return;
+            }
+
+            var underBarrelVerbProps = compUnderBarrel?.usingUnderBarrel == true
+                ? compUnderBarrel.Props?.verbPropsUnderBarrel
+                : null;
+            if (underBarrelVerbProps != null) {
+                verb.verbProps = underBarrelVerbProps.MemberwiseClone();
+                return;
+            }
+
+            var baseProps = compMW.VerbPropertiesForOverride.OfType<VerbPropertiesCE>().FirstOrDefault();
+            if (baseProps == null) {
+                return;
+            }
+            var result = (VerbPropertiesCE)baseProps.MemberwiseClone();
+            if (compBipod != null && Controller.settings.BipodMechanics) {
+                var bipodProps = compBipod.Props;
+                if (compBipod.IsSetUpRn) {
+                    result.range += bipodProps.additionalrange;
+                    result.recoilAmount *= bipodProps.recoilMulton;
+                    result.warmupTime *= bipodProps.warmupMult;
+                }
+                else {
+                    result.recoilAmount *= bipodProps.recoilMultoff;
+                    result.warmupTime *= bipodProps.warmupPenalty;
+                }
+            }
+            verb.verbProps = result;
         }
 
         private static bool AmmoSetContains(CompProperties_AmmoUser props, AmmoDef ammo) {

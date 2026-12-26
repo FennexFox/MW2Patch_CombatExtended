@@ -45,6 +45,21 @@ Checked on 2026-12-26 with the versions listed in the pilot notes. `check_packag
 
 Nothing here has been run in the game. Test these weapons only after the ten Phase 1 weapons and the AKM pass. For each one, check its size, slots, ammo and reloading, fire and aim modes, and save/load. On weapons with an underbarrel slot, also fit and remove each part type, deploy the bipod, and fire, switch and reload the MCX launcher and shotgun. Confirm that every muzzle part suits the weapon in play.
 
-Check one risk found in the CE 17.8.0.0 source. `BipodComp` resets the weapon's verb to its definition when the weapon is placed on the ground or unequipped, and while a drafted pawn moves. That could discard MW2 changes to range, warmup and firing sound until the parts are refreshed. It could also interfere with an active underbarrel weapon. It would affect weapons with a native bipod, those with a `Mid` or `Long` slot, and the vanilla weapons in the upstream patch. To test it, fit a sniper scope and a suppressor to the FN FAL, note its range and firing sound, then move while drafted, drop the rifle and pick it up again. Repeat the move with the MCX launcher selected.
+## Bipod and part effects
+
+In CE 17.8.0.0, `BipodComp` rebuilds a weapon's primary verb from its definition when the weapon is placed on the ground or unequipped, when its bipod is deployed or closed, and while a drafted pawn moves. That discarded MW2 changes to range, warmup and firing sound, and it replaced an active underbarrel weapon with the main gun's settings. Weapons with `MW2CE_noBipod` were affected too.
+
+`RefreshPrimaryVerbProps` now runs after each of those CE methods, after switching back to the main gun, and after MW2 rebuilds the verbs. It starts from MW2's values and applies the current bipod multipliers once. While the underbarrel weapon is selected, it uses that weapon's settings without the bipod multipliers. It always assigns a copy. Weapons without the MW2 component keep CE's behavior.
+
+Two results differ from CE on MW2 weapons. The multipliers for a stowed bipod apply as soon as the weapon is unequipped or refitted, not only after the next move. When bipod mechanics are disabled in the CE settings, no multipliers apply.
+
+A test program outside the game called the installed CE methods with the patches applied. It covered moving, deploying, closing, unequipping, spawning, loading, refitting and switching barrels, on placeholder weapons with fixed MW2 values. All cases passed, and most of them failed with the new patches removed. The full game flow has not been run. Check in the game:
+
+- [ ] FN FAL with a sniper scope and suppressor: range, warmup and firing sound stay the same after moving while drafted and after dropping and picking up the rifle.
+- [ ] FN FAL with a bipod: range, recoil and warmup change once when it deploys and return when it closes. Repeat after save/load with the bipod deployed.
+- [ ] M249 or M60, whose bipods are native: the same checks, with and without a sight.
+- [ ] MCX with the launcher selected: range, warmup and sound stay those of the launcher after moving, dropping, and save/load. Switching back restores the rifle's values.
+- [ ] Vanilla M16A4 (`Gun_AssaultRifle`): fit a bipod and the launcher in turn, and repeat the bipod and launcher checks.
+- [ ] A CE weapon with a native bipod and no MW2 slots: unchanged behavior.
 
 The other 12 weapons are not included: three flintlocks, the RPG-7, the Milkor MGL, six charge weapons and the flamethrower. Their part choices and special behavior need the in-game results first.
