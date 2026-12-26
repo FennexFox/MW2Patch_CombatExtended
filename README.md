@@ -40,10 +40,10 @@ Commit the table together with the XML it writes. Run the script with `--check` 
 After packaging, check the ZIP against the upstream archive and the installed mods. Point the four mod arguments to the directories containing each mod's `About` folder.
 
 ```powershell
-python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
+python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns'
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone, with each add-on and with both. It reports upstream files that are missing or changed, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, and any change to native components or stats. It does not start the game, so it cannot check upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 

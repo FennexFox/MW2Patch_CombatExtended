@@ -69,12 +69,54 @@ The rifle's shot spread is 0.09 in both definitions, so the launcher needs no ov
 
 The AKM and AKM-GL sprites have the same outline apart from the launcher.
 
+## NPCs
+
+MW2 applies a `GunsmithPresetDef` when a non-player pawn first equips a weapon. It picks evenly among the presets whose `weaponTags` match the pawn kind. Each base rifle gets one preset without parts and one with the launcher.
+
+| Preset pair | Loaded when |
+| --- | --- |
+| `Gun_AssaultRifle` | CE Attachments is active |
+| `CE_Gun_AKM` | CE Guns and CE Attachments are both active |
+
+These are the only setups where the fixed variant could appear next to its base rifle. The launcher presets carry the fixed variant's weapon tags. The presets set no custom name, because MW2 would keep it after the launcher is removed.
+
+### How often the launcher appears
+
+RimWorld picks a pawn's weapon by tag, price limit and price-weighted chance. The estimate below uses the installed definitions, before other mods and without weapons made of a chosen material. Prices are 386 for the M16A4, 516 for the M16A4-GL, 355 for the AKM and 479 for the AKM-GL.
+
+| Pawn kinds (weapon budget) | M16A4-GL share of the pair | AKM-GL share of the pair | With presets |
+| --- | --- | --- | --- |
+| Mercenary gunners, Traders Guild gunners (330-650) | 35% | 38% | 50% |
+| Ancient soldiers (300-900) | 46% | 47% | 50% |
+| Elites, bosses, sanguophages and thralls (500 or more) | 57% | 57% | 50% |
+| Town guards (250-400) | 0% | 0% | 50% |
+
+Equal odds stay within 15 points of the original wherever the fixed variant could appear, so the presets need no weighting. Town guards could not afford a launcher rifle before. They now get one in half of the cases where they carry the base rifle, which is about 1% of guards for the M16A4 and 2% for the AKM. Presets have no price limit, so this cannot be prevented without also taking the launcher from mercenary gunners, who share the `Gun` tag.
+
+Removing the fixed variants also removes their own chance of being picked. With both add-ons, an elite carries an M16A4 of either kind in about 6% of cases instead of 12%, and an AKM of either kind in about 5% instead of 11%. Other weapons fill the gap. For gunners the drop is from 5% to 3% and from 6% to 4%. Raising the base rifles' `generateCommonality` would restore the total, but it would also hand more of them to guards who never carried the fixed variants. Leave it unchanged unless playtesting shows a problem.
+
+### Ammunition and firing
+
+From the CE and MW2 code, a fixed variant and a fitted base rifle behave the same for NPCs:
+
+1. The rifle is equipped, and the preset attaches the launcher. The launcher's magazine is empty.
+2. CE then loads the rifle's own magazine and adds spare ammunition for the selected barrel only. It gives no grenades.
+3. Only the player's gizmo switches barrels during play. No NPC code does, so NPCs fire the rifle and never the launcher.
+
+A captured rifle therefore comes with an empty launcher, as before.
+
+MW2 marks a weapon as equipped only once a pawn has held it. If an enemy is the first to pick up a rifle that was customized at the workbench but never carried, the preset replaces its parts. This is how MW2 treats every weapon with presets. It now applies to these two rifles as well.
+
+## Ammunition for the GP-25
+
+CE makes ammunition craftable and tradable only when a weapon definition uses it. The fixed AKM-GL is the only installed weapon that uses 40x53 mm VOG-25. With CE Guns but not CE Attachments, a GP-25 would have had no ammunition. The integration code now also reports the launcher ammunition of MW2 parts to CE.
+
 ## Implementation
 
 1. **M16A4.** No new part is needed. Verify the upstream mount and launcher against the table, then retire the fixed variant.
 2. **GP-25 part.** Add `Underbarrel_GP25` using the CE launcher values from `CE_Gun_AKMGL`: `AmmoSet_40x53mmVOG25Grenade`, magazine 1, range 40, warmup 1.1, recoil 2.71. Start with MW2's launcher texture, then judge whether it needs its own artwork.
 3. **AK mount.** Add a `MountUnderbarrel_AK` that accepts the GP-25 and adapts to `MountUnderbarrel_Mid` for grips and the bipod. This keeps the M203-style launcher off AK rifles. Use it on `CE_Gun_AKM`, with the empty CE underbarrel and `MW2CE_noBipod` components that the upstream rifles use.
-4. **NPCs.** Add `GunsmithPresetDef` entries for both base rifles: one plain and one with the launcher. MW2 applies a preset when a non-player pawn first equips the weapon. CE supplies NPC ammunition for the active barrel only, so check whether launcher-equipped NPCs behave as they did with the fixed variants.
+4. **NPCs.** Add the presets described [above](#npcs).
 5. **Retirement patch.** For the fixed variant, remove the recipe, the pawn weapon tags and the reward tags, and stop traders from stocking it while keeping it sellable. Make the AKM-GL patch conditional on `CE_Gun_AKM` being defined.
 
 Keep the part and mount in the CE Guns content, and the retirement patches in the CE Attachments content.

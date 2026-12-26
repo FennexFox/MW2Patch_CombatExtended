@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- MW2 picks evenly among the presets a pawn may use. Together these replace CE_Gun_M16A4GL for NPCs. -->
+  <ModularWeapons2.GunsmithPresetDef>
+    <defName>MW2CE_Preset_M16A4_Plain</defName>
+    <weapon>Gun_AssaultRifle</weapon>
+    <optionalPartsCount>0</optionalPartsCount>
+  </ModularWeapons2.GunsmithPresetDef>
+
+  <!-- The tags are those of the fixed variant, so only pawns that could carry it get the launcher. -->
+  <ModularWeapons2.GunsmithPresetDef>
+    <defName>MW2CE_Preset_M16A4_Launcher</defName>
+    <weapon>Gun_AssaultRifle</weapon>
+    <weaponTags>
+      <li>Gun</li>
+      <li>IndustrialGunAdvanced</li>
+      <li>CE_AI_AR</li>
+    </weaponTags>
+    <requiredParts>
+      <li>
+        <partsDef>Underbarrel_UBGL_Frag</partsDef>
+        <attachMountDef>MountUnderbarrel_Long</attachMountDef>
+      </li>
+    </requiredParts>
+    <optionalPartsCount>0</optionalPartsCount>
+  </ModularWeapons2.GunsmithPresetDef>
+</Defs>

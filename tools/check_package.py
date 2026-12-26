@@ -21,6 +21,7 @@ DLL = "Common/Assemblies/MW2Patch_CombatExtended.dll"
 CORE_PATCHES = "Common/Patches/Weapons/CECore/"
 MOUNT = "ModularWeapons2.ModularPartsMountDef"
 PART = "ModularWeapons2.ModularPartsDef"
+PRESET = "ModularWeapons2.GunsmithPresetDef"
 MODULAR = "ModularWeapons2.CompProperties_ModularWeapon"
 BIPOD = "CombatExtended.CompProperties_BipodComp"
 UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
@@ -29,6 +30,8 @@ MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD,
                "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}}
 # New mounts that must accept exactly the parts of another mount plus the listed ones.
 MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
+# Core definitions that this fork refers to.
+CORE_DEFS = {"Gun_AssaultRifle"}
 # Top-level nodes a weapon patch may change besides graphicData and comps.
 EXTRA_CHANGES = {"CE_DisposableRocketLauncher": {"stackLimit"}}
 
@@ -93,25 +96,59 @@ def apply(defs, operation):
         raise ValueError(f"unsupported operation {kind}")
 
 
+def active_nodes(root, active):
+    """Return the definitions in a file whose MayRequire mods are all active."""
+    return [node for node in root
+            if {name.strip().lower() for name in node.get("MayRequire", "").split(",") if name.strip()} <= active]
+
+
+def accepted_parts(nodes):
+    """Return the names of the parts that each mount accepts."""
+    mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
+    parts = {}
+    for node in nodes:
+        if node.tag == PART:
+            parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
+
+    def collect(mount, seen=()):
+        if mount not in mounts or mount in seen:
+            yield f"unknown or circular mount {mount}"
+            return
+        yield from parts.get(mount, set())
+        for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
+            yield from collect(child.text, (*seen, mount))
+    return {mount: set(collect(mount)) for mount in mounts}
+
+
+def weapon_mounts(weapon, node, patches):
+    """Return a weapon's mounts from its own definition and the packaged upstream patches."""
+    mounts = {mount.text for mount in node.iterfind(".//partsMounts/li/mountDef")}
+    for patch in patches:
+        for operation in patch.iter():
+            if f'defName="{weapon}"' in operation.findtext("xpath", ""):
+                mounts |= {mount.text for mount in operation.iterfind("value//partsMounts/li/mountDef")}
+    return mounts
+
+
+def check_presets(presets, weapons, parts, patches):
+    """Yield problems with the NPC presets."""
+    for preset in presets:
+        name, weapon = preset.findtext("defName"), preset.findtext("weapon")
+        if weapon not in weapons:
+            yield f"{name} uses missing weapon {weapon}"
+            continue
+        mounts = weapon_mounts(weapon, weapons[weapon], patches)
+        for entry in preset.findall("requiredParts/li") + preset.findall("optionalParts/li"):
+            part, mount = entry.findtext("partsDef"), entry.findtext("attachMountDef")
+            if mount not in mounts:
+                yield f"{name}: {weapon} has no mount {mount}"
+            elif part not in parts.get(mount, set()):
+                yield f"{name}: {mount} does not accept {part}"
+
+
 def check_part_mounts(defs, native):
     """Yield problems after the MW2 part patches, including parts a mount stopped accepting."""
-    def accepted(nodes):
-        mounts = {node.findtext("defName"): node for node in nodes if node.tag == MOUNT}
-        parts = {}
-        for node in nodes:
-            if node.tag == PART:
-                parts.setdefault(node.findtext("attachedTo"), set()).add(node.findtext("defName"))
-
-        def collect(mount, seen=()):
-            if mount not in mounts or mount in seen:
-                yield f"unknown or circular mount {mount}"
-                return
-            yield from parts.get(mount, set())
-            for child in mounts[mount].findall("canAdaptAs/li/mountDef"):
-                yield from collect(child.text, (*seen, mount))
-        return {mount: set(collect(mount)) for mount in mounts}
-
-    before, after = accepted(native), accepted(defs)
+    before, after = accepted_parts(native), accepted_parts(defs)
     for mount, parts in before.items():
         if after.get(mount) != parts:
             yield f"{mount} no longer accepts the same parts"
@@ -220,6 +257,7 @@ def main():
     parser.add_argument("--upstream", type=Path, required=True, help="Original MW2_CE.zip from Alpha0.3.3")
     parser.add_argument("--assembly", type=Path, help="Built integration DLL",
                         default=ROOT / "MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll")
+    parser.add_argument("--core", type=Path, required=True, help="RimWorld Data/Core directory")
     parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
     parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
     parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
@@ -230,12 +268,15 @@ def main():
     addons = [args.attachments, args.guns]
     ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
+    core = [node for node in read_defs(args.core) if node.findtext("defName") in CORE_DEFS]
     problems = []
     with ZipFile(args.package) as archive:
         with ZipFile(args.upstream) as upstream:
             problems += check_archive(archive, args.assembly, upstream)
         names = set(archive.namelist())
         folders = load_folders(ET.fromstring(archive.read("loadFolders.xml")))
+        upstream_patches = [ET.fromstring(archive.read(name)) for name in sorted(names)
+                            if name.startswith("Common/Patches/") and name.endswith(".xml")]
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
         problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
         for folder, needs in folders:
@@ -264,11 +305,14 @@ def main():
                 targets = ET.Element("Defs")
                 targets.extend(deepcopy(node) for mod in mods[1:] for node in defs[mod]
                                if node.tag == "ThingDef" and node.find("defName") is not None)
+                targets.extend(deepcopy(core))
                 native = {node.findtext("defName"): deepcopy(node) for node in targets}
+                presets = []
                 for name in files:
                     try:
                         if "/Defs/" in name:
-                            part_defs.extend(ET.fromstring(archive.read(name)))
+                            for node in active_nodes(ET.fromstring(archive.read(name)), active):
+                                (presets if node.tag == PRESET else part_defs).append(node)
                     except ET.ParseError as error:
                         problems.append(f"{label}: {name}: {error}")
                 for name in part_patches + patches:
@@ -290,7 +334,10 @@ def main():
                     weapon = node.findtext("defName")
                     problems += [f"{label}: {weapon} {p}"
                                  for p in check_weapon(native[weapon], node, mounts, has_texture)]
-                print(f"{label}: {len(patched)} weapons patched")
+                weapons = {node.findtext("defName"): node for node in targets if node.tag == "ThingDef"}
+                problems += [f"{label}: {p}" for p in
+                             check_presets(presets, weapons, accepted_parts(part_defs), upstream_patches)]
+                print(f"{label}: {len(patched)} weapons patched, {len(presets)} NPC presets")
     for problem in problems:
         print("Problem: " + problem)
     if problems:
