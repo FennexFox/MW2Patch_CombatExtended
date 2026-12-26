@@ -35,7 +35,7 @@ Weapon patches are generated from `tools/weapons.toml` and, for CE Armory, from 
 python tools/generate_weapons.py
 ```
 
-Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand because it also changes stacking.
+Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
 ### Check the package
 
@@ -45,7 +45,7 @@ After packaging, check the ZIP against the upstream archive and the installed mo
 python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --armory 'path/to/CombatExtendedArmory'
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that load twice, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that load twice, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 

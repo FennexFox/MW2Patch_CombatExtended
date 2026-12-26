@@ -9,6 +9,10 @@
 # type       "long" draws parts at 0.75. "handgun" draws them at 1.
 # scale      Optional override of the scale that the type implies.
 # note       Optional XML comment on why the slots were chosen.
+# rotation   Clockwise angle of the parts, for a sprite that is drawn at an angle. Use the
+#            negative of the weapon's own equippedAngleOffset. Only muzzle and side support it.
+# single_item  true for a weapon that stacks. The patch sets its stack limit to 1, because each
+#            modular weapon stores its own parts, and splits the stacks in older saves.
 #
 # Positions are fractions of the sprite width from its center, with y pointing up.
 # sight.at   Where the bottom of the sight rail rests. The generator adds the adapter height.
@@ -23,7 +27,7 @@
 #            rail for grips itself.
 # stock.at   Center of the stock, which is drawn behind the weapon.
 #
-# CE_DisposableRocketLauncher.xml is written by hand because it also changes stacking.
+# CE_DisposableRocketLauncher.xml is written by hand. It is older than single_item.
 
 [[weapon]]
 def = "CE_FlareGun"

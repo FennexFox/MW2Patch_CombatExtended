@@ -34,17 +34,27 @@ UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD
                      "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
                      "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
 WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
-               "underbarrel", "stock"}
+               "underbarrel", "stock", "rotation", "single_item"}
 SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
              "underbarrel": {"mount", "adapter", "at"}, "stock": {"mount", "at"}}
+
+
+# Slots whose position does not depend on the height of a rail, so they can be rotated.
+ROTATED_SLOTS = {"muzzle", "side"}
+# Splits stacks from older saves, because each modular weapon stores its own parts.
+STACK_COMP = """<li>
+  <compClass>MW2Patch_CombatExtended.CompM72StackCompatibility</compClass>
+</li>""".splitlines()
 
 
 def number(value):
     return f"{round(value, 3) + 0.0:g}"
 
 
-def mount_xml(mount, x, y, scale, adapter, layer):
+def mount_xml(mount, x, y, scale, adapter, layer, rotation=0):
     lines = ["<li>", f"  <mountDef>{escape(mount)}</mountDef>", f"  <offset>({number(x)},{number(y)})</offset>"]
+    if rotation:
+        lines.append(f"  <rotation>{number(rotation)}</rotation>")
     if scale != 1:
         lines.append(f"  <scale>({number(scale)},{number(scale)})</scale>")
     if adapter:
@@ -62,15 +72,18 @@ def patch_xml(weapon, table):
     if unknown:
         raise ValueError("unknown keys: " + ", ".join(sorted(unknown)))
     scale = weapon.get("scale", SCALES[weapon["type"]])
+    rotation = weapon.get("rotation", 0)
+    if rotation and (fixed := (SLOT_KEYS.keys() - ROTATED_SLOTS) & weapon.keys()):
+        raise ValueError("rotation does not support these slots: " + ", ".join(sorted(fixed)))
     mounts = []
     if sight := weapon.get("sight"):
         adapter = sight.get("adapter")
         x, rail = sight["at"]
         mounts += mount_xml(sight["mount"], x, rail + ADAPTER_HEIGHT[adapter] * scale, scale, adapter, 1)
     if muzzle := weapon.get("muzzle"):
-        mounts += mount_xml(muzzle["mount"], *muzzle["at"], scale, None, 1)
+        mounts += mount_xml(muzzle["mount"], *muzzle["at"], scale, None, 1, rotation)
     if side := weapon.get("side"):
-        mounts += mount_xml("MountTacDevice_Side", *side["at"], scale, "Side", 2)
+        mounts += mount_xml("MountTacDevice_Side", *side["at"], scale, "Side", 2, rotation)
     comps = []
     if under := weapon.get("underbarrel"):
         x, rail = under["at"]
@@ -92,12 +105,21 @@ def patch_xml(weapon, table):
     draw_size = number(weapon.get("draw_size", 1) * 2)
     mounts = "\n".join(" " * 14 + line for line in mounts)
     comps = "".join("\n" + " " * 10 + line for line in comps)
+    single = weapon.get("single_item", False)
+    stack_comp = "".join(" " * 10 + line + "\n" for line in STACK_COMP) if single else ""
+    stack_limit = f"""      <li Class="PatchOperationReplace">
+        <xpath>{target}/stackLimit</xpath>
+        <value>
+          <stackLimit>1</stackLimit>
+        </value>
+      </li>
+""" if single else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- {MARKER}{table}. Do not edit. -->
 <Patch>
 {comment}  <Operation Class="PatchOperationSequence">
     <operations>
-      <li Class="PatchOperationReplace">
+{stack_limit}      <li Class="PatchOperationReplace">
         <xpath>{target}/graphicData/graphicClass</xpath>
         <value>
           <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
@@ -121,7 +143,7 @@ def patch_xml(weapon, table):
       <li Class="PatchOperationAdd">
         <xpath>{target}/comps</xpath>
         <value>
-          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+{stack_comp}          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
             <baseGraphicData>
               <texPath>{escape(weapon["texture"])}</texPath>
               <graphicClass>Graphic_Single</graphicClass>
