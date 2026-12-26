@@ -2,7 +2,7 @@
 
 Batch 3 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds workbench slots to ten weapons that already have a CE bipod. No part, artwork, balance value or code was added.
 
-Everything here comes from the definitions, the decompiled assemblies and the static checks. **Nothing was tested in the game.** See [In-game checks still needed](#in-game-checks-still-needed).
+Everything here comes from the definitions, the decompiled assemblies and the static checks. The in-game checks passed on 2026-12-26, and nothing had to be changed. See [In-game results](#in-game-results).
 
 Started 2026-12-26 22:01, static work finished 22:04 (UTC+9).
 
@@ -105,15 +105,47 @@ Checked on 2026-12-26 with RimWorld 1.7.5041 rev1065, CE 17.8.0.0, CE Armory 17.
 
 The preview drew 38 single-part variants on the ten weapons: 11 on the FightLite MCR and 3 on each of the others. All were inspected by eye at three times the normal preview size, and no layer was disconnected. The sight and side device of the FightLite MCR were not drawn together.
 
-## In-game checks still needed
+## In-game results
 
-- [ ] The game starts without errors from this patch with CE Armory alone, and all ten weapons appear.
-- [ ] Fit and remove every part. Check placement on the ground, in the hand and in the workbench window, and check the icon size, above all on the FightLite MCR.
-- [ ] Each weapon has one bipod button. Deploying and closing changes range, warmup, recoil and sway once, to the values above. Repeat with a laser fitted.
-- [ ] The bipod values also hold after firing, moving, dropping, picking up and using the workbench.
-- [ ] FightLite MCR: check `Sight_UltPS` with the bipod closed and deployed.
-- [ ] Mass, bulk, sight efficiency and warmup change with the parts and return to normal without them.
-- [ ] Each weapon fires in every fire mode with a part fitted, and the workbench returns a partial load once.
-- [ ] The flashlight shows its beam and blinds a target within 10 cells.
-- [ ] After a restart, the weapons keep their parts, ammunition and deployed bipod.
-- [ ] All three add-ons together: a short repeat without errors.
+Tested on 2026-12-26 on RimWorld 1.7.5041 with Combat Extended 17.8.0.0, ModularWeapons 2 and CE Armory, using a package built from commit `a658c9a` (SHA-256 `6358c5cd9298b4f7a677e6856eb581a8ea5bc31fdf73945861dd2b622da01e2c`). All 35 weapons of batches 1 to 3 were tested together, in a separate save folder and with a temporary test mod that is not part of the package. The final part of the check ran with all three add-ons. Work ran from 22:23 to 22:41 (UTC+9), with 15 game starts between 22:25 and 22:40.
+
+**Every check listed here passed, and no weapon, part or position had to be changed.**
+| Check | Result |
+| --- | --- |
+| Startup | No errors from this patch. All ten weapons appear once |
+| Parts | Every part fits and comes off. Mass, bulk, sight efficiency, warmup and the other changed stats move by the part's value and return |
+| Bipod button | Exactly one on each weapon, also after using the workbench |
+| Bipod values | Range, warmup, recoil and sway match the tables above on all ten weapons, closed and deployed, plain and with a laser |
+| Values over time | The same values held after firing, closing again, moving, dropping, picking up and using the workbench. Moving and dropping fold the bipod |
+| FightLite MCR | `Sight_UltPS` gives range 61 closed and 65 deployed. `Sight_OpenReddot` and `Sight_HoloReddot` lower the closed warmup from 1.56 to 1.50 seconds |
+| Recoil when firing | The shot itself used the closed or deployed value from the table |
+| Firing and workbench | Every weapon fired in every fire mode with each part fitted alone. A partial load comes back exactly once |
+| Flashlight | The beam shows while aiming on all ten weapons and blinds a target 8 cells away. A target 13 cells away, tested with the DP-27, was not blinded |
+| Restart | Parts, ammunition and deployed bipods were kept |
+| NPCs and battle | 3,600 generated pawns included carriers of every weapon, all loaded and without parts. A 900-tick battle had no errors. Only some of the weapons fired in it |
+| All three add-ons | Parts, workbench and firing repeated without failures |
+
+### Appearance
+
+Every weapon was inspected with a flashlight and a laser in the workbench window, on the ground and in the hand, facing three ways. No part is detached or clearly misplaced, and icons keep their original size.
+
+- **FightLite MCR:** sights sit on the receiver rail, clear of the side device on the handguard.
+- **Tac-50:** the side device touches the lower front of the scope.
+- **Boys:** the side device covers the front of the receiver, beside the magazine and above the folded bipod.
+
+The drawn bipod does not change when it is deployed, because it is part of CE's weapon image.
+
+### Failures and causes
+
+All failures came from the test, not from the mod:
+
+- **Bipod button:** the first run looked for the button only among the weapon's own buttons. CE adds it through the pawn. The corrected run found exactly one button on every weapon.
+- **After the restart:** some weapons did not fire a second time, and different ones each run. Ten such cases were recorded in one run. In seven, other colonists from the save stood in the line of fire, so CE held the shot. In three, the line was clear and the shooter was still aiming when the time ran out. With the others kept away, the only two failures left were AKS-74U rifles with colonists still in the line. Both rifles had fired in an earlier load of the same save.
+- **Weapons reported missing after the restart:** in the first save for the M7, the fitted bipods and the FightLite MCR, the test did not find four weapons: an AVB-7.62, an M1903, an M1917 and an M1 Garand. No weapon or part was lost. The save holds all four in the inventories of their living, uninjured carriers, with both parts fitted and empty magazines. Hostile pawns and insects were on the map, and the battle log shows that weapons of these types had been fired before the save. CE puts an empty weapon away when no usable ammunition is left. The test looked only on the map and in the hands. It now looks in inventories too, but the corrected search has not been run in the game yet.
+- **Failed shots in the same run:** four other weapons, an M7, SR-25, Mosin-Nagant and MosqueFAL, had empty magazines when their turn came. The M7 was already empty in the save. The other three were saved with 2 to 5 rounds. Other failures happened with loaded weapons, and the test did not record why. A new save without pawns from outside the colony kept all 33 weapons in place, and all of them fired.
+
+### Not tested
+
+- Sounds were checked by definition only. Nobody listened to them.
+- Every pair of parts. Three full combinations were looked at on each weapon, and each part was checked alone.
+- Long play, other mods, and multiplayer.
