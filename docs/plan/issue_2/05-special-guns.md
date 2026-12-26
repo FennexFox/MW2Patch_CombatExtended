@@ -2,7 +2,7 @@
 
 This slice of [issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) covers the last 12 weapons. Ten receive workbench slots. The flintlock blunderbuss and musket receive none, because no MW2 part suits them. No part, artwork, mount or balance value was added.
 
-**Nothing here has been tested in the game.** The results below come from the definitions, the decompiled assemblies and the static checks.
+All ten were tested in the game, and no defect was found. See [In-game results](#in-game-results). The sections before that come from the definitions, the decompiled assemblies and the static checks.
 
 ## Slots
 
@@ -82,22 +82,82 @@ Checked on 2026-12-26 with RimWorld 1.7.5041 rev1065, CE 17.8.0.0 and the instal
 - `check_package.py` passed with 3 weapons for CE alone, 10 with CE Attachments, 29 with CE Guns and 36 with both. The checker did not need a new rule, because it already compares ammo, fire-mode and verb data, canvas size, mounts, textures and bipods.
 - The preview drew 40 single-part variants on the ten weapons, with no disconnected layers. All were inspected by eye. The RPG-7's side device was moved back to keep the flashlight off the rocket.
 
-## Checks to do in the game
+## In-game results
 
-Run these with CE Guns alone and with both add-ons:
+Tested on 2026-12-26 with RimWorld 1.7.5041 rev1065, Combat Extended 17.8.0.0, Harmony 3.0.5.0, ModularWeapons 2 (Workshop 3497834944), Combat Extended Attachments (3565026147) and Combat Extended Guns (3565025938). Biotech and Odyssey were on. The package was built from `eab2339`, with SHA-256 `260587f8ef2fec2a6cf5e4433ebd8a4434439a478f0ae2ca4cfb83e66ef61abb`.
 
-- [ ] Every new weapon: fit and remove each part, check placement and icon size, save and load with parts fitted, and check the log for errors.
-- [ ] Flintlock pistol: with each stock, range is 16 or 18 and returns to 12 on removal. The pistol reloads after each shot.
-- [ ] Flintlock blunderbuss and musket: they fire and reload as before, and opening the workbench with one causes no error.
-- [ ] RPG-7: opening the workbench returns the loaded rocket once. All three rocket types fire with a side device, the minimum range stays 5, and recoil stays 0.
-- [ ] Milkor MGL: load three rounds, open the workbench and confirm that three come back. Then reload one at a time to six, interrupt a reload, change ammo type, and check that casings drop on reloading.
-- [ ] Charge shotgun: the same reload checks with 12 rounds.
-- [ ] Charge pistol and SMG: with the suppressor the firing sound changes, and removing it restores the charge sound. The SMG still fires 6 shots, or 3 when aimed.
-- [ ] Charge sniper rifle: suppressor sound, warmup, range and recoil stay correct while the bipod deploys, closes, moves, is dropped and is loaded from a save.
-- [ ] Charge LMG and anti-materiel rifle: the same bipod checks with a laser. The LMG still fires 10 shots, or 5 when aimed.
-- [ ] Flamethrower: with each side device it fires 20 shots, or 10 when aimed. Check the flame sound, warmup effect and aiming sound, and fire each fuel type.
-- [ ] Flashlight on the flamethrower and launchers: the beam draws while aiming, and a target within 10 cells is blinded.
+A temporary test mod fitted the parts by code and read the values, sounds and ammunition from the running game. **No defect was found in the mod, and no patch was changed.**
+
+- [x] **Parts.** Every part was fitted and removed on all ten weapons. Mass, range, warmup, sound and recoil were correct and returned to the original values. The parts sit correctly on the sprites on the ground, in the hand and in the workbench window. Icons keep their size.
+- [x] **Firing.** Each weapon fired in every fire mode with each part, using the expected projectile and number of shots: 6 and 3 on the SMG, 10 and 5 on the LMG, 20 and 10 on the flamethrower. Every ammunition type that was loaded fired.
+- [x] **Workbench ammunition.** Every weapon returned its exact partial load once: for example 3 grenades from the Milkor, 6 shells from the charge shotgun and 1 rocket from the RPG-7. Closing and reopening the window returned nothing more.
+- [x] **Milkor MGL and charge shotgun.** Both reloaded one round at a time. An interrupted reload kept its rounds and then continued. Changing ammunition returned the old rounds and loaded the new type one at a time. The Milkor dropped six casings on each reload. Results were the same with parts fitted.
+- [x] **RPG-7.** Recoil stayed 0 and minimum range 5 with every side device. All three rocket types fired.
+- [x] **Flamethrower.** The flame sound, aiming sound and warmup effect stayed with every side device. Napalm and prometheum fired.
+- [x] **Suppressors.** The firing sound changed on the pistol, SMG and sniper rifle, but not on the shotgun. Removing the part restored it.
+- [x] **Bipods.** On the sniper rifle, LMG and anti-materiel rifle, deploying and closing changed recoil, warmup and range once. This also held after firing, moving, dropping and picking up. A deployed bipod stayed deployed after loading a save.
+- [x] **Flashlight.** The beam appeared while aiming on the flamethrower, RPG-7, Milkor and charge pistol. A target 8 cells away was blinded. One 13 cells away was not, on the three weapons that reach that far.
+- [x] **Flintlock pistol.** Range was 12, then 16 with the wire stock and 18 with the wooden stock, and 12 again after removal. With the stocks it could aim at targets 15 and 17 cells away, which it could not do without them. It reloaded after each shot.
+- [x] **Blunderbuss and musket.** They fired and reloaded. The workbench shows its usual "cannot be customized" message without an error.
+- [x] **Saves.** 36 weapons kept their parts, partial loads and bipods after a full restart, and then fired, reloaded and opened at the workbench.
+- [x] **Saves from before this change.** A save made with the earlier package, `074a052`, held 36 copies of the 12 weapons, most of them partly loaded. All kept their ammunition. They fired and reloaded, and the ten supported weapons accepted parts.
+- [x] **Add-ons.** With CE Guns alone, parts, firing, reloading, the workbench and saves passed on every weapon. With CE Attachments alone and with no add-on, the game started without errors from these weapons.
+- [x] **Earlier weapons.** The AKM, KSG, M249 and M16A4 passed a short check of parts, workbench and firing.
+
+### Recoil (measured)
+
+These values were read from CE's firing code during real shots, without a deployed bipod.
+
+| Weapon | No parts | Lowest |
+| --- | --- | --- |
+| Flintlock pistol | 3.59 | 2.693 |
+| Charge pistol | 2.33 | 1.981 |
+| Charge shotgun | 2.68 | 2.278 |
+| Charge SMG | 1.39 | 1.182 |
+| Charge sniper rifle | 1.82 | 1.547 |
+
+All match the calculated table. The sniper rifle with a muzzle brake and deployed bipod measured 1.083. The LMG measured 2.10 with its bipod closed and 1.26 deployed, and the anti-materiel rifle 3.99 and 2.26.
+
+### NPCs and battles
+
+- 1,050 generated pawns produced all 12 weapons without errors. None of the weapons had parts, because no NPC preset was added for them.
+- In three battles, 12 enemies with fitted weapons attacked 12 colonists, and no error appeared. Two used all ten weapons and one used mostly RPG-7s and anti-materiel rifles. Each weapon fired in at least one battle.
+- The RPG-7 fires rarely. In the first battle its single user did not fire before the fight ended. In the third, four users fired 8 rockets, against 4 with the earlier package. This change is therefore not the cause.
+
+### Failures and causes
+
+All failures came from the test, and the affected checks passed when repeated:
+
+- CE puts a weapon away when it is empty and the pawn has no ammunition. The test expected it to stay in the hand.
+- The test left ammunition over from an earlier step and counted it.
+- The test took sparks from a fire for the flamethrower's own projectile and stopped too early.
+- The test required one RPG-7 user to fire in a short battle.
+
+The first launches also logged one error about two installed copies of an unrelated mod. MW2 logged its `job.placedThings is null` warning when parts were removed at the workbench. It also did so in earlier tests with other weapons.
+
+### Not tested
+
+- Fitting parts with mouse clicks.
+- Bioferrite fuel, because Anomaly was off.
+- How the sounds are heard. The test confirmed which sounds the game started, with the volume at 0.
+- Long play sessions, storyteller raids and other mods.
+
+## Notes for the CE Armory estimate
+
+[Issue #2](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/2) asks for the exceptions found here, to revise the estimate for the 44 CE Armory weapons.
+
+| Kind | Weapons | Extra work |
+| --- | --- | --- |
+| No suitable part | Flintlock blunderbuss and musket | A decision and a note, no patch |
+| Unusual slot | Flintlock pistol | A new `stock` slot in the generator |
+| Slots limited by the sprite or function | RPG-7, Milkor MGL, flamethrower, six charge weapons | A decision for each weapon |
+| Special behavior to test | RPG-7, Milkor MGL, charge shotgun, flamethrower | Extra game checks, no code |
+| Native bipod | Charge sniper rifle, LMG and anti-materiel rifle | Bipod checks, no code |
+
+None of the 12 needed C# code, a new part or artwork. The two launcher rifles in [issue #6](../issue_6/01-integrated-variants.md) needed all three between them. For CE Armory, a weapon with a built-in launcher or no matching part is therefore the main risk to the estimate, not reloading or ammunition.
+
+All game runs for this document took about 11 minutes of machine time. The commits do not show how long the slot choices, patches or test code took, so no time per weapon is given.
 
 ## Decision for review
 
-The flintlock pistol's stock slot is the least certain choice. It gives the weapon its only customization, but raises its range by up to half and includes a modern wire stock. To leave the pistol unsupported like the other two flintlocks, remove its table entry and generated patch.
+The user chose to test the flintlock pistol with its stock slot, and it worked as designed. It remains the least certain choice. It gives the weapon its only customization, but raises its range by up to half and includes a modern wire stock. To leave the pistol unsupported like the other two flintlocks, remove its table entry and generated patch.
