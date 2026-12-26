@@ -88,7 +88,7 @@ Checked on 2026-12-26 with RimWorld 1.7.5041 rev1065, CE 17.8.0.0, CE Armory 17.
 | CE Guns | 29 | 47 |
 | Both | 36 | 54 |
 
-- The preview drew 205 single-part variants on the 16 weapons, with no disconnected layers. All were inspected by eye at about 2.5 times the normal preview size, and again after the corrections. Combinations of parts were not drawn.
+- The preview drew 205 single-part variants on the 16 weapons, with no disconnected layers. All were inspected by eye at about 2.5 times the normal preview size. After the corrections, all but the unchanged muzzle parts were inspected again at about 1.9 times the normal size. Combinations of parts were not drawn.
 
 ## In-game checks still needed
 
