@@ -51,7 +51,7 @@ The checker also gained these rules:
 
 - A folder must not be listed twice, and every content folder in the package must be listed.
 - No file may be hidden by another folder.
-- No definition may be defined twice, in the package or in an installed mod.
+- The package must not define anything twice, or define something that an installed mod already defines. Duplicates between installed mods are not reported.
 - No mount or part may have the same field twice, which is what a patch applied twice leaves behind.
 - If a weapon is loaded, its packaged patch must be loaded too.
 
