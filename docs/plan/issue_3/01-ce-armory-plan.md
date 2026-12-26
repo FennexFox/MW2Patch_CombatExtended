@@ -5,7 +5,7 @@
 ## Summary
 
 - **42 of the 44 weapons can receive workbench slots.** The hand mortar and the wall gun should stay without slots, like the flintlock blunderbuss and musket.
-- **Existing MW2 parts and mounts cover all 42.** No new part, artwork or balance value is needed. One small C# change is recommended, for the BAR.
+- **Existing MW2 parts and mounts cover all 42.** No new part, artwork or balance value is needed. One small C# change is planned, for the BAR.
 - **No new weapon should be consolidated.** The reasons for keeping the AK-74 GL and the BAR separate still hold.
 - **The three add-ons do not conflict** in their definitions, textures or patches. The work is in this repository: its folders, tools and checks know only two add-ons.
 - **Five batches and a final check**, starting with the foundation (batch 0). Batches 1 to 3 can run in parallel.
@@ -17,17 +17,17 @@
 | Special behavior | 6 | AK-74 GL, BAR, AT4, Carl Gustaf, LAS-40C and Kord. See [exceptions](#exceptions). |
 | No slots | 2 | Record the reason |
 
-## Decisions for the user
+## Decisions
 
-| # | Question | Recommendation |
+The user accepted all five recommendations on 2026-12-26. Nothing else needs a decision before the foundation starts.
+
+| # | Decision | Reason and effect |
 | --- | --- | --- |
-| 1 | In the BAR's slow-firing mode, sights, lasers and muzzle parts lose their effect on range, warmup and sound. Fix it in C#? | **Yes**, only for weapons whose two modes share a magazine. The BAR is the only one. Without the fix, the BAR still works, and the difference must be documented. |
-| 2 | Slots on the AT4 mean that it no longer stacks to 10, because each launcher stores its own parts. Accept that? | **Yes**, as with the M72. The alternative is no slots and normal stacking. |
-| 3 | The Kord is drawn at 45°, so its side device must be rotated. MW2 supports this, but no weapon here uses it yet. Add it? | **Yes**. It needs a small addition to the generator, no C#. The alternative is no slots for the Kord. |
-| 4 | Leave the hand mortar and wall gun without slots? | **Yes**. They are medieval flintlocks with full stocks, and MW2's other parts are too modern. |
-| 5 | Should the AK-12 accept the existing GP-25 part? | **Yes**. It fits the sprite, and adding it later would change the slot again. The AK mount must then also load with CE Armory. The alternative is grips and a bipod only. |
-
-If all five recommendations are accepted, there is nothing else to decide before the foundation starts.
+| 1 | Fix the BAR in C#, so that parts also change range, warmup and sound in its slow-firing mode | Limited to weapons whose two modes share a magazine. The BAR is the only one. |
+| 2 | Give the AT4 slots and a stack limit of 1 | Each launcher stores its own parts, as with the M72. It no longer stacks to 10. |
+| 3 | Give the Kord a rotated side device | It is drawn at 45°. MW2 supports rotation, and only the generator and preview need a change. |
+| 4 | Leave the hand mortar and wall gun without slots | They are medieval flintlocks with full stocks, and MW2's parts are too modern. |
+| 5 | Let the AK-12 accept the existing GP-25 part | It fits the sprite. The AK mount must then also load with CE Armory. |
 
 ## How this was checked
 
@@ -234,7 +234,7 @@ Every weapon with slots also gets a side device, and no weapon gets a stock slot
 
 | Weapon | Kind | Ammunition, magazine | Burst | Own size | Bipod tag | The sprite already shows | Sight | Muzzle | Underbarrel | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| AK-12<br>`CE_Gun_AKTwelve` | Assault rifle | 5.45x39 mm, 30 | 6 / 5 | 1.08 | None | Iron sights, top rail | Short | Assault | AK | Pilot with all four slots. `Mid` instead if decision 5 is declined. |
+| AK-12<br>`CE_Gun_AKTwelve` | Assault rifle | 5.45x39 mm, 30 | 6 / 5 | 1.08 | None | Iron sights, top rail | Short | Assault | AK | Pilot with all four slots. Takes the GP-25 (decision 5). |
 | AK-74 + GP-25<br>`CE_Gun_AK74GL` | Assault rifle + GP-25 | 5.45x39 mm, 30 | 6 / 6 | 1 (not set) | None | Iron sights, GP-25 | Short | Assault, no bayonet | None | Native second barrel. Same slots as the AKM-GL. Uses the shared narrower muzzle mount. |
 
 ### Batch 1: rifles and shotguns
