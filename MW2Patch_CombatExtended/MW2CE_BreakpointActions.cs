@@ -46,18 +46,30 @@ namespace MW2Patch_CombatExtended {
 
             var thing = comp.parent;
 
+            // While the underbarrel is selected, the ammo, fire mode and verb settings must stay those of the underbarrel.
+            // CompUnderBarrel gets the main gun's settings below and applies them when the player switches back.
+            var compUB = thing.TryGetComp<CompUnderBarrel>();
+            var newProp_UnderBarrel = comp.GetCompProps_UnderBarrel();
+            var usingUB = compUB != null && compUB.usingUnderBarrel && newProp_UnderBarrel?.propsUnderBarrel != null;
+            if (usingUB) {
+                compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
+            }
+
             //CompAmmoUser
             var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
             if (newProp_AmmoUser != null) {
-                /*compAmmo.props = newProp_AmmoUser;
-                if (!compAmmo.CurrentAmmo.AmmoSetDefs.Contains(newProp_AmmoUser.ammoSet)) {
-                    compAmmo.CurrentAmmo = newProp_AmmoUser.ammoSet.ammoTypes[0].ammo;
-                }*/
                 var compAmmo = thing.TryGetComp<CompAmmoUser>();
                 if (compAmmo != null) {
-                    compAmmo.CurrentAmmo = null;
-                    compAmmo.SelectedAmmo = null;
-                    compAmmo.Initialize(newProp_AmmoUser);
+                    var activeProp = usingUB ? newProp_UnderBarrel.propsUnderBarrel : newProp_AmmoUser;
+                    compAmmo.props = activeProp;
+                    // Clear only ammo that no longer fits. Initialize fills in the first type of the ammo set.
+                    if (!CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
+                        compAmmo.CurrentAmmo = null;
+                    }
+                    if (!CanUseAmmo(activeProp, compAmmo.SelectedAmmo)) {
+                        compAmmo.SelectedAmmo = null;
+                    }
+                    compAmmo.Initialize(activeProp);
                 }
             }
 
@@ -66,7 +78,7 @@ namespace MW2Patch_CombatExtended {
             if(newProp_FireModes != null) {
                 var compFMode = thing.TryGetComp<CompFireModes>();
                 if (compFMode != null) {
-                    compFMode.Initialize(newProp_FireModes);
+                    compFMode.Initialize(usingUB ? newProp_UnderBarrel.propsFireModesUnderBarrel : newProp_FireModes);
                 }
             }
 
@@ -89,13 +101,16 @@ namespace MW2Patch_CombatExtended {
             }
 
             //CompUnderBarrel
-            var compUB = thing.TryGetComp<CompUnderBarrel>();
             if (compUB != null) {
                 compUB._defVerbProps = null;
                 compUB._compPropsAmmo = newProp_AmmoUser;
                 compUB._compPropsFireModes = newProp_FireModes;
-                compUB.props = comp.GetCompProps_UnderBarrel();
+                compUB.props = newProp_UnderBarrel;
             }
+        }
+        // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
+        static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
+            return ammo == null || prop.ammoSet?.ammoTypes?.Any(t => t.ammo == ammo) == true;
         }
 
 
