@@ -6,6 +6,7 @@ using RimWorld.Planet;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using Verse;
 
@@ -15,6 +16,7 @@ namespace MW2Patch_CombatExtended {
             AccessTools.FieldRefAccess<CompFireModes, Verb>("verbInt");
         private static readonly AccessTools.FieldRef<CompAmmoUser, AmmoDef> StoredCurrentAmmo =
             AccessTools.FieldRefAccess<CompAmmoUser, AmmoDef>("currentAmmoInt");
+        private static readonly MethodInfo ShallowCopy = AccessTools.Method(typeof(object), "MemberwiseClone");
 
         public static void PostOpenGunsmith(Thing thing) {
             /* What to code here is:
@@ -146,9 +148,12 @@ namespace MW2Patch_CombatExtended {
 
             var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
             var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
-            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps ?? baseUnderBarrelProps;
+            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
+                ?? ApplyPartsToSharedMagazineMode(comp, baseUnderBarrelProps);
             var shouldRefreshUnderBarrel = compUnderBarrel != null
-                && (underBarrelExtension != null || !ReferenceEquals(compUnderBarrel.props, baseUnderBarrelProps));
+                && (underBarrelExtension != null
+                    || !ReferenceEquals(desiredUnderBarrelProps, baseUnderBarrelProps)
+                    || !ReferenceEquals(compUnderBarrel.props, baseUnderBarrelProps));
             if (shouldRefreshUnderBarrel) {
                 compUnderBarrel.props = desiredUnderBarrelProps;
             }
@@ -253,6 +258,38 @@ namespace MW2Patch_CombatExtended {
                 }
             }
             verb.verbProps = result;
+        }
+
+        /// <summary>
+        /// With oneAmmoHolder, CE's second "barrel" is another fire mode of the same barrel, so the
+        /// fitted parts must affect it too. CE reads these settings again whenever the player switches
+        /// modes, so give the weapon its own copy with the parts applied. The copy always starts from
+        /// the definition, which stays unchanged. Other second barrels keep CE's settings.
+        /// </summary>
+        private static CompProperties_UnderBarrel ApplyPartsToSharedMagazineMode(
+            CompModularWeapon compMW, CompProperties_UnderBarrel baseProps) {
+            if (baseProps?.oneAmmoHolder != true || baseProps.verbPropsUnderBarrel == null) {
+                return baseProps;
+            }
+            // The same effects, in the same order, as MW2's CalcVerbPropertiesForOverride.
+            var mounts = compMW.MountAdapters;
+            var offsets = compMW.AttachedParts
+                .Take(mounts.Count)
+                .Select((part, i) => (part != null ? part.effects : mounts[i].effectsWhenEmpty).verbPropsOffset)
+                .Where(offset => offset != null)
+                .OrderBy(offset => offset.priority)
+                .ToList();
+            if (offsets.Count == 0) {
+                return baseProps;
+            }
+
+            var verbProps = (VerbPropertiesCE)baseProps.verbPropsUnderBarrel.MemberwiseClone();
+            foreach (var offset in offsets) {
+                offset.AffectVerbProps(verbProps);
+            }
+            var result = (CompProperties_UnderBarrel)ShallowCopy.Invoke(baseProps, null);
+            result.verbPropsUnderBarrel = verbProps;
+            return result;
         }
 
         private static bool AmmoSetContains(CompProperties_AmmoUser props, AmmoDef ammo) {
