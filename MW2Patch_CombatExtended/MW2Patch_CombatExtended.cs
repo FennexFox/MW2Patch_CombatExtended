@@ -31,6 +31,14 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(BipodComp), nameof(BipodComp.CompGetGizmosExtra)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_BipodCompGetGizmosExtra), null));
+            MethodInfo[] Methods_BipodVerbProps = {
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.SetUpInvert)),
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.SetUpEnd)),
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.Notify_Unequipped))
+            };
+            foreach (var i in Methods_BipodVerbProps) {
+                harmony.Patch(i, postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodVerbProps), null));
+            }
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_BipodDisplay), nameof(StatWorker_BipodDisplay.ShouldShowFor)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodStatShouldShowFor), null));
@@ -204,6 +212,11 @@ namespace MW2Patch_CombatExtended {
                 return false;
             }
             return true;
+        }
+
+        // CE resets the verb props to those of the ThingDef in these methods, without the parts and the underbarrel.
+        static void Postfix_BipodVerbProps(BipodComp __instance) {
+            MW2CE_BreakpointActions.RefreshVerbProps(__instance);
         }
 
         static void Postfix_BipodStatShouldShowFor(StatRequest req, ref bool __result) {

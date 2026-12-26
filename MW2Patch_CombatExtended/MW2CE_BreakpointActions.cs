@@ -107,7 +107,44 @@ namespace MW2Patch_CombatExtended {
                 bipodProp.warmupPenalty = bipodProp.catDef.warmup_mult_NOT_setup;
 
                 compBipod.props = bipodProp;
+                RefreshVerbProps(compBipod);
             }
+        }
+        /// <summary>
+        /// Sets the verb props from the parts, the bipod state and the selected underbarrel.
+        /// It always starts from a copy of the unmodified values, so the bipod multipliers do not stack.
+        /// </summary>
+        public static void RefreshVerbProps(BipodComp compBipod) {
+            var thing = compBipod.parent;
+            var compMW = thing.TryGetComp<CompModularWeapon>();
+            var verb = thing.TryGetComp<CompEquippable>()?.PrimaryVerb;
+            if (compMW == null || verb == null) {
+                return;
+            }
+
+            // The bipod does not affect the underbarrel.
+            var compUB = thing.TryGetComp<CompUnderBarrel>();
+            if (compUB != null && compUB.usingUnderBarrel && compUB.Props?.verbPropsUnderBarrel != null) {
+                verb.verbProps = compUB.Props.verbPropsUnderBarrel;
+                return;
+            }
+
+            var verbProps = compMW.VerbPropertiesForOverride.OfType<VerbPropertiesCE>().FirstOrFallback(null)?.MemberwiseClone() as VerbPropertiesCE;
+            if (verbProps == null) {
+                return;
+            }
+            if (Controller.settings.BipodMechanics) {
+                var bipodProp = compBipod.Props;
+                if (compBipod.IsSetUpRn) {
+                    verbProps.range += bipodProp.additionalrange;
+                    verbProps.recoilAmount *= bipodProp.recoilMulton;
+                    verbProps.warmupTime *= bipodProp.warmupMult;
+                } else {
+                    verbProps.recoilAmount *= bipodProp.recoilMultoff;
+                    verbProps.warmupTime *= bipodProp.warmupPenalty;
+                }
+            }
+            verb.verbProps = verbProps;
         }
         // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
         static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
