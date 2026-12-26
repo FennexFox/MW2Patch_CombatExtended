@@ -1,0 +1,87 @@
+# Weapons with built-in attachments
+
+## Goal
+
+Some CE weapons are another weapon with an attachment drawn in and wired up as a separate definition. Once the base weapon accepts that attachment at the MW2 workbench, the two do the same job. This plan decides which weapons to consolidate and how. It replaces the open question about detachable launchers in [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6) and applies to phases 2 and 3 of the [roadmap](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/4).
+
+## Decision
+
+Consolidate a weapon only when all three conditions hold:
+
+1. A base weapon exists with the same caliber, action and barrel.
+2. The only functional difference is an attachment that an MW2 part can reproduce.
+3. The fitted base weapon passes the parity checks below.
+
+The base weapon becomes the one players and NPCs obtain. The fixed variant is **retired from new generation, and its definition stays**. Existing saves keep their weapons, with the same defName, quality and Phase 1 mounts. Do not convert saved weapons or delete definitions.
+
+Retire a variant only while its base weapon is loaded. Otherwise it remains the only source of that weapon and stays fully available.
+
+## Classification
+
+| Weapon | Base weapon | Decision |
+| --- | --- | --- |
+| `CE_Gun_M16A4GL` (CE Attachments) | `Gun_AssaultRifle`, which CE renames to M16A4 | **Consolidate.** The upstream patch already lets the base rifle mount `Underbarrel_UBGL_Frag`. |
+| `CE_Gun_AKMGL` (CE Attachments) | `CE_Gun_AKM` (CE Guns) | **Consolidate when CE Guns is active.** Needs a new GP-25 part. |
+| `CE_Gun_AK74GL` (CE Armory) | None in CE or its add-ons. The AK-12 and AKS-74U are different rifles. | **Keep.** Give it sight, muzzle and side-device mounts, like the other fixed-launcher rifles. Reconsider if a plain AK-74 is added. |
+| KSG, LeMat, Double Badger, Savage 2400, TP-82 | None | **Keep.** The second tube or barrel is part of the gun. |
+| `CE_Gun_BAR` (CE Armory) | None | **Keep.** CE uses its underbarrel component to switch the rate of fire, with one shared magazine. |
+| AKMS-U, AKS-74U, Micro Uzi, RPK-16, MosqueFAL, sawed-off shotgun and similar relatives | A related model | **Keep.** Barrel, receiver, action or caliber differ, and custom receiver and barrel artwork is outside the roadmap. |
+
+Nine weapons in CE and the three add-ons use the CE underbarrel component. The table covers all nine.
+
+Several weapons are described as having a scope, including the Hecate II, M1903, Henry Big Boy, SRS, Tac-50, Kord and Carl Gustaf. They have no scopeless twin, so there is nothing to consolidate. If the scope is drawn into the sprite, leave out the sight mount so that a second optic cannot overlap it. Check each sprite when its patch is written.
+
+## Evidence for the two consolidations
+
+Values come from the installed definitions on 2026-12-26 (CE 17.8.0.0, CE Attachments 7275bf5, CE Guns 1fe6095). None of this has been checked in the game.
+
+| M16A4 | Base + `Underbarrel_UBGL_Frag` | `CE_Gun_M16A4GL` |
+| --- | --- | --- |
+| Mass | 3.26 + 1.36 = 4.62 | 4.62 |
+| Bulk | 10.03 + 1.47 = 11.50 | 11.50 |
+| Recoil | 1.50 × 0.84 = 1.26 | 1.26 |
+| Launcher ammo, range, warmup | 40x46 mm, 35, 0.55 | Same |
+| Ticks between burst shots | 4 | 6 |
+| Steel / components | 85 / 7 | 75 / 7 |
+| Launcher shot spread | 0.16 override | Rifle's 0.07 |
+
+Accept the last three differences. The base rifle keeps CE's own rate of fire, and the part keeps its upstream price and spread.
+
+| AKM | `CE_Gun_AKM` | `CE_Gun_AKMGL` | GP-25 part |
+| --- | --- | --- | --- |
+| Mass | 3.30 | 4.80 | +1.50 |
+| Bulk | 8.80 | 12.03 | +3.23 |
+| Sway | 1.21 | 1.36 | +0.15 |
+| Recoil | 1.87 | 1.55 | about −0.17 (factor) |
+| Steel / components | 45 / 5 | 75 / 7 | 30 / 2 |
+
+The AKM and AKM-GL sprites have the same outline apart from the launcher.
+
+## Implementation
+
+1. **M16A4.** No new part is needed. Verify the upstream mount and launcher against the table, then retire the fixed variant.
+2. **GP-25 part.** Add `Underbarrel_GP25` using the CE launcher values from `CE_Gun_AKMGL`: `AmmoSet_40x53mmVOG25Grenade`, magazine 1, range 40, warmup 1.1, recoil 2.71. Start with MW2's launcher texture, then judge whether it needs its own artwork.
+3. **AK mount.** Add a `MountUnderbarrel_AK` that accepts the GP-25 and adapts to `MountUnderbarrel_Mid` for grips and the bipod. This keeps the M203-style launcher off AK rifles. Use it on `CE_Gun_AKM`, with the empty CE underbarrel and `MW2CE_noBipod` components that the upstream rifles use.
+4. **NPCs.** Add `GunsmithPresetDef` entries for both base rifles: one plain and one with the launcher. MW2 applies a preset when a non-player pawn first equips the weapon. CE supplies NPC ammunition for the active barrel only, so check whether launcher-equipped NPCs behave as they did with the fixed variants.
+5. **Retirement patch.** For the fixed variant, remove the recipe, the pawn weapon tags and the reward tags, and stop traders from stocking it while keeping it sellable. Make the AKM-GL patch conditional on `CE_Gun_AKM` being defined.
+
+Keep the part and mount in the CE Guns content, and the retirement patches in the CE Attachments content.
+
+## Parity checks before retirement
+
+- [ ] Fitting and removing the launcher at the workbench updates the sprite, stats and fire modes. Removal leaves only the rifle's own modes.
+- [ ] Both barrels fire, switch and reload. Opening the workbench returns ammunition from both.
+- [ ] Ammo type, counts, the selected barrel and the part survive save/load.
+- [ ] NPCs can spawn with the fitted rifle and use it without errors.
+- [ ] The fixed variant no longer appears in crafting, new traders, rewards or new pawns. One from an older save still loads, fires and opens at the workbench.
+- [ ] With CE Attachments but not CE Guns, the AKM-GL remains fully available.
+
+If a rifle fails, keep its fixed variant available and record the reason.
+
+## Order
+
+1. Finish the phase 2 foundation. Its AKM pilot leaves out the underbarrel slot.
+2. Implement both consolidations as the next slice, before the other 27 CE Guns weapons, so that later rifles can reuse the mount and preset pattern.
+3. In phase 3, apply the table to the AK-74 + GP-25 and the BAR. For any newly found weapon, apply the three conditions above.
+
+The roadmap still covers 82 weapons. Retired variants stay supported.
