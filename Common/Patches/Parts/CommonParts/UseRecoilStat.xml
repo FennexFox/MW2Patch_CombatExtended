@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- CE fires with the weapon's Recoil stat and ignores CE_RangedWeapon_RecoilMultiplier when that stat is set.
+       This renames the factor on every part and keeps its value. The file must sort after the other part patches. -->
+  <Operation Class="PatchOperationSetName">
+    <xpath>/Defs/ModularWeapons2.ModularPartsDef/effects/statFactors/CE_RangedWeapon_RecoilMultiplier</xpath>
+    <name>Recoil</name>
+  </Operation>
+</Patch>
