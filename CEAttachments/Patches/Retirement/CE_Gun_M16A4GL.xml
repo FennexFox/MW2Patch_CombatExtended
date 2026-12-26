@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The M16A4 with Underbarrel_UBGL_Frag replaces this weapon. Its definition stays so that existing saves keep working. -->
+  <Operation Class="PatchOperationSequence">
+    <operations>
+      <!-- No new crafting. -->
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_M16A4GL"]/recipeMaker</xpath>
+        <value>
+          <recipeMaker Inherit="False" IsNull="True" />
+        </value>
+      </li>
+      <!-- No new pawns. CE needs an empty list here, not a missing one. -->
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_M16A4GL"]/weaponTags</xpath>
+        <value>
+          <weaponTags Inherit="False" />
+        </value>
+      </li>
+      <!-- No new rewards, relics or trader stock. Players can still sell the weapon. -->
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_M16A4GL"]/thingSetMakerTags</xpath>
+        <value>
+          <thingSetMakerTags Inherit="False" />
+        </value>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_M16A4GL"]</xpath>
+        <value>
+          <relicChance>0</relicChance>
+          <tradeability>Sellable</tradeability>
+        </value>
+      </li>
+      <!-- Visitors choose gifts from every weapon, whatever its tags. -->
+      <li Class="PatchOperationConditional">
+        <xpath>/Defs/ThingSetMakerDef[defName="VisitorGift"]/root/options/li/thingSetMaker/fixedParams/filter/categories/li[.="Weapons"]/../../disallowedThingDefs</xpath>
+        <match Class="PatchOperationAdd">
+          <xpath>/Defs/ThingSetMakerDef[defName="VisitorGift"]/root/options/li/thingSetMaker/fixedParams/filter/categories/li[.="Weapons"]/../../disallowedThingDefs</xpath>
+          <value>
+            <li>CE_Gun_M16A4GL</li>
+          </value>
+        </match>
+        <nomatch Class="PatchOperationAdd">
+          <xpath>/Defs/ThingSetMakerDef[defName="VisitorGift"]/root/options/li/thingSetMaker/fixedParams/filter/categories/li[.="Weapons"]/../..</xpath>
+          <value>
+            <disallowedThingDefs>
+              <li>CE_Gun_M16A4GL</li>
+            </disallowedThingDefs>
+          </value>
+        </nomatch>
+      </li>
+    </operations>
+  </Operation>
+</Patch>
