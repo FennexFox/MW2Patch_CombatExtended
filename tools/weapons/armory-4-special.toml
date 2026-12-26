@@ -1,0 +1,54 @@
+# CE Armory batch 4: weapons that need something the other batches do not. The fields are described in tools/weapons.toml.
+#
+# Two weapons of this batch have no entry. CE_Gun_HandMortar and CE_Gun_WallGun are full-stocked
+# flintlocks, so they have no slots, like CE's own flintlocks. See docs/plan/issue_3/06-special-weapons.md.
+
+[[weapon]]
+def = "CE_Gun_BAR"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/BAR"
+draw_size = 1.1
+type = "long"
+note = "Both rates of fire share one magazine. The slow one is CE's underbarrel mode, so the lower slot takes grips only."
+sight = { mount = "MountSight_Long", adapter = "Upward_Bridge", at = [-0.14, 0.028] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
+side = { at = [0.08, -0.02] }
+underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.1, -0.045] }
+
+[[weapon]]
+def = "CE_ATFour"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/AT4"
+type = "long"
+single_item = true
+note = "The same slots as the M72. Each modular weapon stores its own parts, so it no longer stacks."
+sight = { mount = "MountSight_Mid", adapter = "Upward", at = [0.24, 0.042] }
+side = { at = [-0.08, 0.0] }
+
+[[weapon]]
+def = "CE_Gun_CarlGustaf"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/CarlGustaf"
+draw_size = 1.3
+type = "long"
+note = "The sight unit and three grips are drawn."
+side = { at = [0.1, 0.01] }
+
+[[weapon]]
+def = "CE_Gun_LaserCarbine"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/CE_LaserCarbine"
+draw_size = 1.03
+type = "long"
+note = "An optic is drawn. A muzzle device or suppressor makes no sense on a laser and would replace its sound."
+side = { at = [0.22, 0.0] }
+
+[[weapon]]
+def = "CE_Gun_KordPortable"
+folder = "CEArmory/Patches/Weapons"
+texture = "Things/Weapons/Kord"
+draw_size = 1.25
+type = "long"
+rotation = -45
+note = "Drawn at 45 degrees. Like the MW2 LMG, machine guns have no muzzle slot. The sight would not follow the bore, and CE already gives it a bipod."
+side = { at = [0.165, 0.145] }
