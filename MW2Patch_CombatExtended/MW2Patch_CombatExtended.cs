@@ -150,6 +150,13 @@ namespace MW2Patch_CombatExtended {
                         yield return j.ammo;
                     }
                 }
+                // Without this, CE leaves launcher ammo that no weapon definition uses uncraftable.
+                var launcherAmmoSet = i?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps?.propsUnderBarrel?.ammoSet;
+                if (launcherAmmoSet != null) {
+                    foreach (var j in launcherAmmoSet.ammoTypes) {
+                        yield return j.ammo;
+                    }
+                }
             }
         }
 
