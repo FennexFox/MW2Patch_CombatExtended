@@ -35,13 +35,13 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(-0.05,0.097)</offset>
+                <offset>(-0.05,0.094)</offset>
                 <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward_Bridge</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
                 </adapterGraphic>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
                 <mountDef>MountMuzzle_Assault</mountDef>

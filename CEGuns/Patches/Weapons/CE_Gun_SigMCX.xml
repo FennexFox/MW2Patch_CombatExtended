@@ -35,12 +35,8 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(0,0.105)</offset>
+                <offset>(0,0.077)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Upward</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
