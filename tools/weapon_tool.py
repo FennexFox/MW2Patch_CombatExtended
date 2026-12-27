@@ -19,11 +19,13 @@ from check_package import load_folders
 from game import GameError, refuse_if_running, run
 from generate_weapons import write_table
 from mods import CORE, HARMONY
-from package_mod import ROOT, WEAPON_FOLDERS
+from package_mod import DLL, ROOT, WEAPON_FOLDERS
 
 
 EXPORT_SOURCE = ROOT / "tools/export_mod"
+TEST_SOURCE = ROOT / "tools/test_mod"
 PATCH_ID = "kaitorisenkou.modularweapons2.cepatch"
+TEST_CHECKS = ("parts and firing", "save and load", "firing after loading")
 SLOTS_COMP = "ModularWeapons2.CompModularWeapon"
 SLOTS_PROPS = "ModularWeapons2.CompProperties_ModularWeapon"
 
@@ -174,6 +176,45 @@ def check(setup, package, tables, timeout):
     return report(compare(*exports, listed), f"{len(listed)} weapons and the definitions that inherit from them")
 
 
+def judge(names, lines):
+    """Return ({weapon: state}, {weapon: untested features}, faults) from the lines that the test mod wrote."""
+    results = [line.split("\t") for line in lines]
+    faults = [f"{name or 'game'}: {check}: {detail}" for state, name, check, detail in results if state == "FAIL"]
+    states, untested = {}, {}
+    for name in names:
+        own = [(state, check, detail) for state, weapon, check, detail in results if weapon == name]
+        done = {check for state, check, _ in own if state != "not covered"}
+        # A check without a result must not look like a passed one.
+        faults += [f"{name}: {check}: no result" for check in TEST_CHECKS if check not in done]
+        untested[name] = [f"{check}: {detail}" for state, check, detail in own if state == "not covered"]
+        failed = any(fault.startswith(f"{name}: ") for fault in faults)
+        states[name] = "failed" if failed else "partly covered" if untested[name] else "passed"
+    return states, untested, faults
+
+
+def test(setup, package, tables, names, timeout):
+    """Attach, remove and fire in the game, and report the faults and what was not covered."""
+    package = unpack(package, tables)
+    listed = listed_weapons(setup, package)
+    if unknown := [name for name in names if name not in listed]:
+        raise ValueError(f"no table entry for {', '.join(unknown)}")
+    names = names or list(listed)
+    references = {"PatchReference": package / DLL, **{f"{name}Reference": find_dll(setup, setup.role(role), f"{name}.dll")
+                  for role, name in (("mw2", "ModularWeapons2"), ("ce", "CombatExtended"))}}
+    temporary = {"Patch": package, "Test": build_mod(setup, TEST_SOURCE, references)}
+    folder, seconds = run(setup, "test", temporary, {"test-request.txt": "\n".join(names)}, "results.txt", timeout,
+                          [setup.game / "RimWorld.exe", "-quicktest"])
+    lines = (folder / "results.txt").read_text(encoding="utf-8").splitlines()
+    states, untested, faults = judge(names, lines)
+    for name, notes in untested.items():
+        for note in notes:
+            print(f"NOT COVERED {name}: {note}")
+    count = Counter(states.values())
+    print(f"{count['passed']} passed, {count['partly covered']} partly covered, {count['failed']} failed "
+          f"in {seconds:.0f} seconds. Results: {folder / 'results.txt'}")
+    return report(faults, f"{len(names)} weapons in the game")
+
+
 def report(faults, subject):
     for fault in faults:
         print(f"FAULT {fault[:700]}{' ... See the results for the rest.' if len(fault) > 700 else ''}")
@@ -190,7 +231,9 @@ def main():
     command.add_argument("--with-patch", type=Path, metavar="FOLDER",
                          help="Also load this unpacked build of the patch, to verify its result")
     checker = commands.add_parser("check", help="Start the game twice and compare the weapons with and without this patch")
-    for command in (checker,):
+    tester = commands.add_parser("test", help="Start the game once and use the weapons and their parts")
+    tester.add_argument("weapons", nargs="*", help="defName of each weapon. Default: all weapons in the tables")
+    for command in (checker, tester):
         command.add_argument("--package", type=Path, required=True, help="ZIP or folder with a build of this patch")
         command.add_argument("--table", type=Path, action="append", default=[],
                              help="Also add the weapons of this table, which is not part of the package. Repeatable")
@@ -206,6 +249,8 @@ def main():
             # A failed run must not leave an older export that looks like the new one.
             args.output.unlink(missing_ok=True)
             export(setup, list(dict.fromkeys(args.weapons)), args.output, args.timeout, args.with_patch)
+        elif args.command == "test":
+            passed = test(setup, args.package, args.table, list(dict.fromkeys(args.weapons)), args.timeout)
         else:
             passed = check(setup, args.package, args.table, args.timeout)
     except GameError as error:

@@ -1,6 +1,6 @@
 # A tool for adding MW2 slots to other CE weapons
 
-Plan for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6), written on 2026-12-27. Steps 1 to 3 are implemented. Their [results](04-pilot-results.md) recommend a smaller plan at decision point 1. The text below is the original plan, except where it says that something was found later.
+Plan for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6), written on 2026-12-27. Steps 1 to 3 are implemented. After their [results](04-pilot-results.md), the user chose a smaller plan at decision point 1. The reduced steps 4 and 7 are implemented too, with [these results](04-pilot-results.md#patch-check-and-game-test). [What became of each step](#what-became-of-each-step) lists the rest. The text below is the original plan, except where it says that something was found later or decided.
 
 ## Terms
 
@@ -130,6 +130,8 @@ A person or an AI must also decide whether the parts change the weapon's role to
 
 One entry point, `python tools/weapon_tool.py`, with these commands. The existing scripts stay and do the work behind it.
 
+**Decided later:** only `export`, `check` and a new command `test` exist. `inspect`, `draft`, `preview` and `build` were dropped, and with them the inspect record and the new table fields.
+
 | Command | Input | Output |
 | --- | --- | --- |
 | `export` | Mod folders, active mods in load order, weapon names or "all ranged" | One export file, written by the game |
@@ -171,6 +173,8 @@ It records each weapon at three moments, because no single one is enough:
 **What the export does not say:** which patch set a value, and the full path of the source file. The game keeps only the source mod and the file name. The tool does not need more. When a reviewer wants to know where a value comes from, a text search for the weapon name in the mod folders is enough.
 
 **When an export is outdated.** Each export stores the game version, active mods and expansions in load order, each mod's version, and one hash per mod over its XML, DLL and load-folder files. It also stores a hash of the mod settings, because CE has patches that depend on its settings, and of the textures of the exported weapons. If anything differs, `inspect` and `check` refuse the export and ask for a new one.
+
+**Decided later:** this rule is not needed. `check` makes both exports itself every time and never reads an older one. That takes about 45 seconds of game time, and stored versions and hashes would cost more code than they save.
 
 Exports contain other mods' data. They stay in `artifacts/`, which Git ignores.
 
@@ -252,6 +256,19 @@ Each step is one small pull request to `develop`. Sizes are relative to each oth
 | | **Decision point 2** | | | See below |
 | 9 | **AI skill.** Instructions for driving the commands and reviewing pictures. | 8 | Small | It completes one new weapon without changing any tool |
 
+### What became of each step
+
+| Step | State |
+| --- | --- |
+| 1 to 3 | Done. See the [results](04-pilot-results.md#results). |
+| 4 | Reduced to `check`, which compares an export with this patch to one without it. Done. `inspect`, the rule for outdated exports and the `unresolved` list were dropped. |
+| 5 and 6 | Dropped: `build` and `draft` |
+| 7 | Reduced to `test` for ordinary weapons. Done. It names what it does not cover. |
+| 8 | Reduced to one weapon with a secondary function. Open, because it needs a mod that is not installed. |
+| 9 | Dropped: the AI skill |
+
+The rest of this section describes the original steps.
+
 Steps 5, 6 and 7 can run at the same time after step 4 if each stays in its own files. Only one of them can use the game at a time. The test mod lives in its own folder and is never packaged.
 
 ### How to measure
@@ -281,7 +298,7 @@ Do not start a trained image model. There are 77 examples, and the hard slots ar
 
 ## Acceptance criteria
 
-Revised from the issue.
+Revised from the issue. **Decided later:** the shorter list in the issue replaces this one, because several points belong to dropped steps.
 
 - [ ] From a clean checkout, a contributor can follow the README to regenerate all existing patches with no difference.
 - [ ] Deliberately floating, buried and misplaced parts appear in a test set, and the report states which ones the checks catch and which ones need a person.

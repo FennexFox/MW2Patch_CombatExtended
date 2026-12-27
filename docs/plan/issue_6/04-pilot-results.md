@@ -201,3 +201,70 @@ The new field `name` holds the `Name` of the weapon's definition. The patch then
 | 9, AI skill | Drop | Few commands remain, and the README describes them |
 
 This follows the rules that the plan set for this point: skip step 6 if placing was a small part, and step 5 if the XML was quick as well. The plan keeps steps 4 and 7 only if more weapons are planned. **If no more weapons are planned, stop here.** The settings file, the export and the variant correction work without the rest.
+
+**Decision on 2026-12-27:** the user followed this recommendation and asked for the reduced steps 4 and 7.
+
+## Patch check and game test
+
+Measured on 2026-12-27 with RimWorld 1.7.5041, all three CE add-ons, VWE and the package of `fork-0.4.0`. The [README](../../../README.md#check-the-weapons-in-the-game) describes both commands.
+
+| Command | Result | Time |
+| --- | --- | --- |
+| `check`, 78 weapons and the pilot | No faults | 2 game runs, 45 to 47 seconds in the game |
+| `test`, 78 weapons and the pilot | 67 passed, 12 partly covered, 0 failed. A second run gave the same result file. | 61 to 71 seconds |
+| `test`, one weapon | Passed | 33 seconds, almost all of it for starting the game |
+
+The full test is short enough, so it is not split by add-on. Neither command found a fault in the released mod.
+
+### What the game test does not cover
+
+| Weapons | Not covered |
+| --- | --- |
+| M72, AT4 | Firing, because they are used up |
+| Flare gun | Firing, and its charge component |
+| AKM-GL, M16A4-GL, AK-74 GL, Double Badger, LeMat, Savage 2400, TP-82, KSG, BAR | Values of the second barrel or magazine with parts, and saving while it is selected. Both barrels are fired. |
+
+The parts of these 12 weapons are attached and removed like all others, and the weapons are saved and loaded. The LAS-40C passed: its beam leaves no projectile, so the test looks for damage on the target.
+
+Not covered on any weapon: appearance and position of the parts, the workbench window, sound, reload times, the bipod's buttons, switching barrels while parts change, and non-player characters. Only one part per slot is fired, and a launcher is preferred to a bipod.
+
+### Deliberate faults
+
+| Fault | Patch check | Game test |
+| --- | --- | --- |
+| Wrong size of a weapon | Found | Missed. The size is only visible. |
+| Wrong size of an inheriting variant | Found | Not tried |
+| Second MW2 component, second bipod | Found | Not tried |
+| Variant that receives slots by inheritance | Found, with the reason | Not tried |
+| Missing patch file | Found | Not tried |
+| Error at startup | Found | Found |
+| CE's ammunition component removed | Found | Not reported as a fault. The weapon counts as partly covered. |
+| Launcher component missing | Not tried | Found |
+| Bipod component missing | Not tried | Found |
+| Picture that does not exist | Not tried | Found |
+| Mount that does not exist | Not tried | Found |
+| Weapon that starts with a part attached | Not tried | Found |
+| Weapon that cannot reach its target | Not tried | Found |
+| Mod code that keeps the bipod's values after its removal | Not tried | Found |
+| Mod code that does not restore the verb after loading | Not tried | Found |
+
+A missing picture is sometimes reported for the start of the game and not for the weapon.
+
+The missing ammunition component led to one more rule in the patch check: it also reports components that the patch removes.
+
+### False alarms during development
+
+All of them were mistakes in the test, and none remains:
+
+- **Folded bipod:** CE applies the values of a folded bipod when a weapon appears on the map. The test took the original values before that.
+- **Wear:** weapons on the ground lose hit points while others are fired, which changes several values. The test now compares all weapons directly after loading.
+- **Tired pawn:** the test takes more than a day in the game, and the pawn went to sleep instead of shooting. Its needs are now filled before each step.
+
+### Cost
+
+| Item | Result |
+| --- | --- |
+| Game runs | 17 in total: 8 exports and 9 tests. None crashed or timed out. Two commands refused to start because another project was using the game. |
+| Code | 658 added lines: 191 in `weapon_tool.py`, 10 in `export_mod`, and 457 in `test_mod`, of which 428 are C#. Unit tests add 56 more. |
+
+This is more than the 300 to 500 lines that were estimated. Naming what is not covered, checking values beyond the few that the pilot's test read, and readable formatting took the most.

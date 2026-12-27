@@ -184,6 +184,23 @@ class CompareTest(unittest.TestCase):
                 self.assertIn(text, "\n".join(self.faults(**changes)))
 
 
+class JudgeTest(unittest.TestCase):
+    def judge(self, *lines):
+        passed = [f"ok\tGun\t{check}\t" for check in weapon_tool.TEST_CHECKS]
+        return weapon_tool.judge(["Gun"], [*passed[len(lines) if "FAIL" in "".join(lines) else 0:], *lines])
+
+    def test_states(self):
+        self.assertEqual(self.judge()[0], {"Gun": "passed"})
+        self.assertEqual(self.judge("not covered\tGun\tfiring\tbeam")[0], {"Gun": "partly covered"})
+        states, _, faults = self.judge("FAIL\tGun\tparts and firing\tbroken")
+        self.assertEqual((states, faults), ({"Gun": "failed"}, ["Gun: parts and firing: broken"]))
+
+    def test_missing_result_is_a_fault(self):
+        states, _, faults = weapon_tool.judge(["Gun"], ["ok\tGun\tparts and firing\t", "FAIL\t\tload\tcrash"])
+        self.assertEqual(states, {"Gun": "failed"})
+        self.assertEqual(faults, ["game: load: crash", "Gun: save and load: no result", "Gun: firing after loading: no result"])
+
+
 game_popen = subprocess.Popen
 real_running_games = game.running_games
 
