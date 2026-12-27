@@ -106,9 +106,9 @@ Some weapons have a second barrel, a second magazine or a launcher, built in or 
 - reloads and fires both sides, without parts, with parts and after loading
 - saves one weapon with each side selected
 - opens the workbench, which must return the rounds of both sides to the inventory and select the first side
-- removes each launcher part, also while the launcher is selected, and checks that nothing of it remains
+- removes each launcher part and replaces it with each other one that fits, loaded and empty, with each side selected. Its rounds must return to the inventory, and nothing else of it may remain.
 
-The rifles that accept a launcher part, such as the AKM, [currently fail the last check](docs/plan/issue_6/04-pilot-results.md#fault-found-in-the-released-mod), because of a fault in the mod.
+With a package of `fork-0.4.0`, the rifles that accept a launcher part, such as the AKM, fail the last check because of a [fault that has been fixed since](docs/plan/issue_6/04-pilot-results.md#fault-found-in-the-released-mod).
 
 A weapon that needs other checks counts as "partly covered", and the output names what is missing:
 
