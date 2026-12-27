@@ -69,7 +69,16 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_Magazine), nameof(StatWorker_Magazine.GetExplanationUnfinalized)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_MagazinetExplanation), null));
+
             foreach (var name in CaliberStatMethods) {
+                /*    from line 437-441
+                 * 
+                 *  static readonly string[] CaliberStatMethods = {
+                 *      nameof(StatWorker_Caliber.ShouldShowFor),
+                 *      nameof(StatWorker_Caliber.GetExplanationUnfinalized),
+                 *      nameof(StatWorker_Caliber.GetStatDrawEntryLabel)
+                 *  };
+                 */
                 harmony.Patch(
                     AccessTools.Method(typeof(StatWorker_Caliber), name),
                     transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_CaliberStat), null));
