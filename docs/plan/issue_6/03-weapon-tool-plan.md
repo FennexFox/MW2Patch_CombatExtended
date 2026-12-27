@@ -263,8 +263,8 @@ Each step is one small pull request to `develop`. Sizes are relative to each oth
 | 1 to 3 | Done. See the [results](04-pilot-results.md#results). |
 | 4 | Reduced to `check`, which compares an export with this patch to one without it. Done. `inspect`, the rule for outdated exports and the `unresolved` list were dropped. |
 | 5 and 6 | Dropped: `build` and `draft` |
-| 7 | Reduced to `test` for ordinary weapons. Done. It names what it does not cover. |
-| 8 | Reduced to one weapon with a secondary function. Open. The test of the second barrel is built with existing weapons first. Rimsenal - Augmented Vanilla Pack, which the user has installed, is the last check. |
+| 7 | Reduced to `test`. Done, first for ordinary weapons and then for [second barrels, magazines and launchers](04-pilot-results.md#second-barrels-magazines-and-launchers). It names what it does not cover. |
+| 8 | Reduced to one weapon with a secondary function. Done with three weapons from [Rimsenal - Augmented Vanilla Pack](04-pilot-results.md#last-check-three-rimsenal-weapons). They passed without a change to the tool. |
 | 9 | Dropped: the AI skill |
 
 The rest of this section describes the original steps.

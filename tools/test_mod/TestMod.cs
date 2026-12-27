@@ -60,6 +60,17 @@ public static class WeaponTest
     private static CompUnderBarrel Second => weapon.TryGetComp<CompUnderBarrel>();
     private static Verb Verb => weapon.TryGetComp<CompEquippable>().PrimaryVerb;
     private static bool HasMagazine => Ammo?.Props.ammoSet != null && Ammo.Props.magazineSize > 0;
+    private static bool HasSecond => Second?.Props.propsUnderBarrel != null;
+    private static bool UsesSecond => Second?.usingUnderBarrel == true;
+    private static bool SharesMagazine => HasSecond && Second.Props.oneAmmoHolder;
+    /// <summary>What the second side should be, read from the attached launcher or the weapon's definition.</summary>
+    private static CompProperties_UnderBarrel SecondProps =>
+        Slots.AttachedParts.Select(part => part?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
+            .FirstOrDefault(props => props != null) ?? weapon.def.GetCompProperties<CompProperties_UnderBarrel>();
+    private static bool SecondHasMagazine => SecondProps.propsUnderBarrel is { ammoSet: not null, magazineSize: > 0 };
+    private static AmmoSetDef FirstAmmoSet =>
+        Slots.AttachedParts.Select(part => part?.GetModExtension<MW2PartsExtension_CEAmmoUser>()?.ammoSetOverride)
+            .FirstOrDefault(set => set != null) ?? weapon.def.GetCompProperties<CompProperties_AmmoUser>()?.ammoSet;
     private static string Parts => string.Join("+", Slots.AttachedParts.Where(part => part != null).Select(part => part.defName));
 
     private static void Write(string state, string name, string check, string detail) =>
@@ -129,6 +140,8 @@ public static class WeaponTest
                 // Away from the shots of the next weapons.
                 GenPlace.TryPlaceThing(weapon, pawn.Position + new IntVec3(0, 0, -20), pawn.Map, ThingPlaceMode.Near);
                 tested.Add(weapon);
+                if (HasSecond)
+                    Try(name, "copy", () => tested.Add(CopyWithFirstSide()));
             }
         }
         Current = "";
@@ -153,7 +166,8 @@ public static class WeaponTest
             Try(before.def, "save and load", () =>
             {
                 weapon = (ThingWithComps)loaded[key];
-                return State() != before.state ? $"{before.state} became {State()}" : Difference(before.values, Values());
+                return State() != before.state ? $"{before.state} became {State()}"
+                    : Difference(before.values, Values()) is var changed and not "" ? changed : CheckSide();
             });
         }
         // Firing takes time, in which the other weapons wear. So compare all of them first.
@@ -165,11 +179,30 @@ public static class WeaponTest
                 weapon = (ThingWithComps)loaded[key];
                 weapon.DeSpawn();
                 Equip();
-                return Unsupported() == null ? Fire() : "";
+                if (Unsupported() != null)
+                    return "";
+                string problem = Fire();
+                if (!HasSecond)
+                    return problem;
+                // Both sides were saved loaded, so fire both before reloading.
+                Switch();
+                return problem + Labeled("after switching", Fire()) + ReloadAndFire();
             });
             foreach (object frame in LateEffects())
                 yield return frame;
         }
+    }
+
+    /// <summary>The tested weapon is saved with its second side selected. A copy with the same parts is saved with the first.</summary>
+    private static ThingWithComps CopyWithFirstSide()
+    {
+        IReadOnlyList<ModularPartsDef> parts = Slots.AttachedParts;
+        weapon = (ThingWithComps)GenSpawn.Spawn(ThingMaker.MakeThing(weapon.def, weapon.Stuff), weapon.Position + new IntVec3(1, 0, 0), pawn.Map);
+        int slots = Slots.MountAdapters.Count;
+        for (int i = 0; i < slots; i++)
+            Attach(Slots.MountAdapters[i], parts[i]);
+        Fill();
+        return weapon;
     }
 
     /// <summary>
@@ -261,8 +294,6 @@ public static class WeaponTest
             return "it has no slots";
         foreach (ThingComp comp in weapon.AllComps.Where(comp => !KnownComps.Contains(comp.GetType())))
             Write("not covered", name, comp.GetType().Name, "a component that the test does not know");
-        if (Second?.Props.propsUnderBarrel != null)
-            Write("not covered", name, "second barrel or magazine", "it is only fired. Its values with parts, and saving while it is selected, are not checked");
         var problems = new List<string>();
         Fill();
         Dictionary<string, string> bare = Values();
@@ -270,10 +301,17 @@ public static class WeaponTest
         for (int i = 0; i < slots; i++)
             TestSlot(Slots.MountAdapters[i], bare, problems);
         string unsupported = Unsupported();
+        if (HasSecond && unsupported != null)
+            Write("not covered", name, "second barrel or magazine", unsupported);
+        else if (HasSecond)
+        {
+            TestSecondSide(slots, problems);
+            problems.Add(Labeled("workbench", OpenWorkbench()));
+        }
         if (unsupported != null)
             Write("not covered", name, "firing", unsupported);
         else
-            problems.Add(Labeled("without parts", Reload() + Fire()));
+            problems.Add(Labeled("without parts", ReloadAndFire()));
         // One part in every slot. A launcher or a bipod comes first, because it adds a function.
         for (int i = 0; i < slots; i++)
         {
@@ -286,54 +324,168 @@ public static class WeaponTest
         if (Slots.AttachedParts.Take(slots).Any(part => part == null))
             problems.Add($"a slot stays empty: {Parts}");
         if (unsupported == null)
-        {
-            problems.Add(Labeled("with a part in each slot", Reload() + Fire()));
-            if (Second?.Props.propsUnderBarrel != null)
-            {
-                Second.SwitchToUB();
-                problems.Add(Labeled("second barrel", Reload() + Fire()));
-                Second.SwithToB();
-            }
-        }
-        Fill();
+            problems.Add(Labeled("with a part in each slot", ReloadAndFire()));
+        // Save with the second side selected, which is the harder case.
+        Fill(HasSecond);
+        if (HasSecond)
+            weapon.TryGetComp<CompFireModes>().CurrentFireMode = weapon.TryGetComp<CompFireModes>().AvailableFireModes.Last();
         return string.Join("; ", problems.Where(problem => problem != ""));
     }
 
     private static string Labeled(string label, string problem) => problem == "" ? "" : $"{label}: {problem}";
 
-    private static void TestSlot(MountAdapterClass mount, Dictionary<string, string> bare, List<string> problems)
+    /// <summary>Attaches and removes every part, with the given side selected. Other slots can hold a launcher.</summary>
+    private static void TestSlot(MountAdapterClass mount, Dictionary<string, string> bare, List<string> problems, bool second = false)
     {
+        string others = Parts;
         List<ModularPartsDef> parts = mount.GetAttatchableParts().Where(part => part != null).ToList();
         if (parts.Count == 0)
             problems.Add($"{mount.mountDef.defName} accepts no part");
         foreach (ModularPartsDef part in parts)
         {
-            string ammo = AmmoState(), problem = "";
+            string first = AmmoState(false), other = AmmoState(true), problem = "";
             Attach(mount, part);
             var launcher = part.GetModExtension<MW2PartsExtension_CEUnderbarrel>();
             var bipod = part.GetModExtension<MW2PartsExtension_CEBipod>();
-            if (Parts != part.defName)
+            if (!Slots.AttachedParts.Contains(part) || Slots.AttachedParts.Count(p => p != null) != (others == "" ? 1 : 2))
                 problem = $"was not attached, the weapon has {Parts}";
-            else if (Difference(bare, Values()) == "")
+            else if (!second && Difference(bare, Values()) == "")
                 problem = "changes no value";
             else if (launcher != null && Second?.Props != launcher.underBarrelProps)
                 problem = "does not give the weapon its launcher";
             else if (bipod != null && weapon.TryGetComp<BipodComp>()?.Props.catDef != bipod.categoryDef)
                 problem = "does not give the weapon its bipod";
+            else
+                problem = CheckSide();
             // Another caliber empties the magazine, and a smaller magazine drops rounds.
             bool keepsAmmo = Ammo == null || part.GetModExtension<MW2PartsExtension_CEAmmoUser>() == null;
+            if (problem == "" && keepsAmmo && AmmoState(false) != first)
+                problem = $"changed the ammunition from {first} to {AmmoState(false)}";
+            if (problem == "" && launcher != null)
+            {
+                problem = TestLauncher(mount, part, bare, problems);
+                first = AmmoState(false);
+            }
             Attach(mount, null);
-            if (problem == "" && Parts != "")
+            if (problem == "" && Parts != others)
                 problem = $"was not removed, the weapon has {Parts}";
-            if (problem == "" && keepsAmmo && AmmoState() != ammo)
-                problem = $"changed the ammunition from {ammo} to {AmmoState()}";
+            if (problem == "" && keepsAmmo && AmmoState(false) != first)
+                problem = $"changed the ammunition from {first} to {AmmoState(false)}";
+            if (problem == "" && launcher == null && AmmoState(true) != other)
+                problem = $"changed the second side from {other} to {AmmoState(true)}";
+            if (problem == "")
+                problem = CheckSide();
             // Ammunition has weight, so compare with the same rounds as before.
-            Fill();
+            Fill(second);
             if (problem == "")
                 problem = Labeled("after removal", Difference(bare, Values()));
             if (problem != "")
-                problems.Add($"{part.defName} {problem}");
+                problems.Add($"{(second ? "second side selected, " : "")}{(others == "" ? "" : others + " with ")}{part.defName} {problem}");
         }
+    }
+
+    /// <summary>Changes the parts in all free slots with each side selected.</summary>
+    private static void TestSecondSide(int slots, List<string> problems)
+    {
+        foreach (bool second in new[] { false, true })
+        {
+            Fill(second);
+            if (CheckSide() is var problem and not "")
+                problems.Add(problem);
+            Dictionary<string, string> bare = Values();
+            for (int i = 0; i < slots; i++)
+                if (Slots.AttachedParts[i] == null)
+                    TestSlot(Slots.MountAdapters[i], bare, problems, second);
+        }
+        Fill();
+    }
+
+    /// <summary>Tests an attached launcher, and that nothing of it remains after its removal.</summary>
+    private static string TestLauncher(MountAdapterClass mount, ModularPartsDef part, Dictionary<string, string> bare, List<string> problems)
+    {
+        if (Second.UnderBarrelMagCount != 0)
+            return $"is attached with {AmmoState(true)}";
+        TestSecondSide(Slots.MountAdapters.Count - part.AdditionalAdapters.Count, problems);
+        string Removed()
+        {
+            Attach(mount, null);
+            if (UsesSecond || HasSecond || Second.CompGetGizmosExtra().Any())
+                return $"leaves its function: second side selected {UsesSecond}, ammunition set {Ammo.Props.ammoSet.defName}";
+            Fill();
+            return Difference(bare, Values());
+        }
+        string problem = OpenWorkbench();
+        if (problem == "")
+            problem = Labeled("after removal at the workbench", Removed());
+        // The work takes time, in which the player can still use the switch.
+        Attach(mount, part);
+        OpenWorkbench();
+        Switch();
+        if (problem == "")
+            problem = Labeled("removed while it is selected", Removed());
+        // Leave a weapon that the next checks can use, with an empty launcher.
+        Attach(mount, part);
+        OpenWorkbench();
+        return problem;
+    }
+
+    /// <summary>
+    /// Runs what this patch does when the workbench window opens. It must unload both sides into the inventory and select
+    /// the first. So a launcher is removed empty, and its rounds are returned.
+    /// </summary>
+    private static string OpenWorkbench()
+    {
+        Fill(true);
+        var loaded = new Dictionary<AmmoDef, int>();
+        foreach ((AmmoDef ammo, int count) in SharesMagazine ? new[] { Side(true) } : new[] { Side(false), Side(true) })
+            loaded[ammo] = loaded.GetValueOrDefault(ammo) + count;
+        pawn.inventory.DestroyAll();
+        MW2Mod.CEBreakPoint_PostOpenGunsmith(weapon);
+        Idle();
+        string problem = UsesSecond || Side(false).count + Side(true).count != 0
+            ? $"left the first side with {AmmoState(false)} and the second with {AmmoState(true)}, second side selected {UsesSecond}. " : "";
+        foreach ((AmmoDef ammo, int count) in loaded)
+            if (pawn.inventory.Count(ammo) * ammo.ammoCount != count)
+                problem += $"returned {pawn.inventory.Count(ammo)} of {count} {ammo.defName}. ";
+        pawn.inventory.DestroyAll();
+        return problem;
+    }
+
+    /// <summary>Presses CE's button that selects the other side.</summary>
+    private static void Switch()
+    {
+        ((Command_Action)Second.CompGetGizmosExtra().Single()).action();
+        Idle();
+    }
+
+    /// <summary>
+    /// Compares the selected side with the definition. Parts change the verb of a second side only if it fires through the
+    /// main barrel. This patch marks those weapons, and CE marks two modes with one magazine.
+    /// </summary>
+    private static string CheckSide()
+    {
+        if (!HasSecond)
+            return "";
+        if (!UsesSecond)
+            return Ammo.Props.ammoSet == FirstAmmoSet ? "" : $"the first side uses {Ammo.Props.ammoSet.defName}";
+        CompProperties_UnderBarrel props = SecondProps;
+        VerbProperties verb = props.verbPropsUnderBarrel.MemberwiseClone();
+        if (props.oneAmmoHolder || weapon.def.HasModExtension<SharedBarrelExtension>())
+            foreach (var offset in Slots.AttachedParts.Select(part => part?.effects.verbPropsOffset).Where(offset => offset != null).OrderBy(offset => offset.priority))
+                offset.AffectVerbProps(verb);
+        CompFireModes modes = weapon.TryGetComp<CompFireModes>();
+        Dictionary<string, string> expected = new(), actual = new();
+        AddFields(expected, "verb", verb);
+        AddFields(expected, "ammunition", props.propsUnderBarrel);
+        AddFields(expected, "fire modes", props.propsFireModesUnderBarrel);
+        AddFields(actual, "verb", Verb.verbProps);
+        AddFields(actual, "ammunition", Ammo.Props);
+        AddFields(actual, "fire modes", modes.Props);
+        // CE lists the modes when a side is selected. The list must agree with the values that apply now.
+        actual["modes"] = Modes(modes);
+        modes.InitAvailableFireModes();
+        expected["modes"] = Modes(modes);
+        return Labeled("second side differs from its definition", Difference(expected, actual));
     }
 
     private static void Attach(MountAdapterClass mount, ModularPartsDef part)
@@ -342,16 +494,40 @@ public static class WeaponTest
         Slots.BufferCurrent(true);
     }
 
-    private static string AmmoState() => $"{Ammo?.CurrentAmmo?.defName ?? "none"} x{Ammo?.CurMagCount ?? 0}";
+    /// <summary>The ammunition of one side. CE keeps that of the side that is not selected in the second component.</summary>
+    private static (AmmoDef ammo, int count) Side(bool second) =>
+        SharesMagazine || second == UsesSecond ? (Ammo?.CurrentAmmo, Ammo?.CurMagCount ?? 0)
+        : second ? (Second?.UnderBarrelLoadedAmmo, Second?.UnderBarrelMagCount ?? 0) : (Second.mainGunLoadedAmmo, Second.mainGunMagCount);
 
-    private static string State() => $"{Parts} with {AmmoState()} at {weapon.HitPoints} hit points";
+    private static string AmmoState(bool second) => $"{Side(second).ammo?.defName ?? "none"} x{Side(second).count}";
 
-    private static void Fill()
+    private static string State() => $"{Parts} with {AmmoState(false)} at {weapon.HitPoints} hit points" + (!HasSecond ? ""
+        : $", {AmmoState(true)} on the second side, second side selected {UsesSecond}, {Ammo.SelectedAmmo?.defName} chosen, "
+          + $"mode {weapon.TryGetComp<CompFireModes>().CurrentFireMode} {weapon.TryGetComp<CompFireModes>().CurrentAimMode}");
+
+    /// <summary>
+    /// Selects a side and loads the weapon. Two magazines get different kinds and counts, and not CE's default kind, so that
+    /// a swap or a reset is noticed.
+    /// </summary>
+    private static void Fill(bool second = false)
     {
         if (!HasMagazine)
             return;
-        Ammo.CurrentAmmo = Ammo.SelectedAmmo = Ammo.Props.ammoSet.ammoTypes[0].ammo;
-        Ammo.CurMagCount = Ammo.Props.magazineSize;
+        if (HasSecond && UsesSecond != second)
+            Switch();
+        (AmmoDef ammo, int count) load = (Ammo.Props.ammoSet.ammoTypes[0].ammo, Ammo.Props.magazineSize);
+        if (HasSecond && !SharesMagazine && SecondHasMagazine)
+        {
+            CompProperties_AmmoUser props = SecondProps.propsUnderBarrel;
+            var first = (ammo: FirstAmmoSet.ammoTypes.Last().ammo, count: Second.CompPropsAmmo.magazineSize);
+            var other = (ammo: props.ammoSet.ammoTypes.Select(link => link.ammo).LastOrDefault(ammo => ammo != first.ammo) ?? first.ammo,
+                count: props.magazineSize == first.count && first.count > 1 ? first.count - 1 : props.magazineSize);
+            load = second ? other : first;
+            (Second.mainGunLoadedAmmo, Second.mainGunMagCount) = first;
+            (Second.UnderBarrelLoadedAmmo, Second.UnderBarrelMagCount) = other;
+        }
+        Ammo.CurrentAmmo = Ammo.SelectedAmmo = load.ammo;
+        Ammo.CurMagCount = load.count;
     }
 
     /// <summary>Returns why the weapon cannot be fired like an ordinary one, or null.</summary>
@@ -361,7 +537,27 @@ public static class WeaponTest
             return $"it uses {Verb.GetType().Name}, for example a one-use launcher, a flare or a thrown weapon";
         if (weapon.def.Verbs.Count(verb => !verb.IsMeleeAttack) != 1)
             return "it has more than one firing verb";
+        if (HasSecond && !SecondHasMagazine)
+            return "its second side has no magazine with CE ammunition";
         return HasMagazine ? null : "it has no magazine with CE ammunition";
+    }
+
+    /// <summary>Reloads and fires each side. A side must use its own ammunition and leave that of the other alone.</summary>
+    private static string ReloadAndFire()
+    {
+        if (!HasSecond)
+            return Reload() + Fire();
+        string problems = "";
+        foreach (bool second in new[] { false, true })
+        {
+            Fill(second);
+            string other = AmmoState(!second), problem = Labeled("before firing", CheckSide()) + Reload() + Fire();
+            if (!SharesMagazine && AmmoState(!second) != other)
+                problem += $"changed the other side from {other} to {AmmoState(!second)}. ";
+            problems += Labeled(second ? "second side" : "first side", problem);
+        }
+        Fill();
+        return problems;
     }
 
     private static string Reload()
@@ -377,7 +573,7 @@ public static class WeaponTest
         Ammo.TryStartReload();
         bool full = TickUntil(() => Ammo.CurMagCount >= Ammo.Props.magazineSize && Ammo.CurrentAmmo == ammo, 5000);
         Idle();
-        return full ? "" : $"did not reload, it has {AmmoState()} of {Ammo.Props.magazineSize}. ";
+        return full ? "" : $"did not reload, it has {AmmoState(UsesSecond)} of {Ammo.Props.magazineSize}. ";
     }
 
     /// <summary>Fires at a wall and waits for the loaded projectile and the end of the burst.</summary>
@@ -425,23 +621,27 @@ public static class WeaponTest
         StatRequest request = StatRequest.For(weapon);
         foreach (StatDef stat in DefDatabase<StatDef>.AllDefs.Where(stat => stat.Worker.ShouldShowFor(request)))
             values[stat.defName] = Text(weapon.GetStatValue(stat));
-        void AddFields(string name, object source)
-        {
-            foreach (var field in source?.GetType().GetFields() ?? [])
-                if (!field.IsStatic)
-                    values[$"{name}.{field.Name}"] = Text(field.GetValue(source));
-        }
-        AddFields("verb", Verb.verbProps);
-        AddFields("ammunition", Ammo?.Props);
-        AddFields("fire modes", weapon.TryGetComp<CompFireModes>()?.Props);
-        AddFields("bipod", weapon.TryGetComp<BipodComp>()?.Props);
-        AddFields("second barrel ammunition", Second?.Props.propsUnderBarrel);
-        AddFields("second barrel verb", Second?.Props.verbPropsUnderBarrel);
+        AddFields(values, "verb", Verb.verbProps);
+        AddFields(values, "ammunition", Ammo?.Props);
+        AddFields(values, "fire modes", weapon.TryGetComp<CompFireModes>()?.Props);
+        AddFields(values, "bipod", weapon.TryGetComp<BipodComp>()?.Props);
+        AddFields(values, "second barrel ammunition", Second?.Props.propsUnderBarrel);
+        AddFields(values, "second barrel verb", Second?.Props.verbPropsUnderBarrel);
         if (weapon.TryGetComp<CompFireModes>() is { } modes)
-            values["modes"] = string.Join(" ", modes.AvailableFireModes) + " " + string.Join(" ", modes.AvailableAimModes);
+            values["modes"] = Modes(modes);
         values["melee"] = string.Join(" ", Slots.Tools.Select(tool => $"{tool.label}={Text(tool.power)}"));
         return values;
     }
+
+    private static void AddFields(Dictionary<string, string> values, string name, object source)
+    {
+        foreach (var field in source?.GetType().GetFields() ?? [])
+            if (!field.IsStatic)
+                values[$"{name}.{field.Name}"] = Text(field.GetValue(source));
+    }
+
+    private static string Modes(CompFireModes modes) =>
+        string.Join(" ", modes.AvailableFireModes) + " " + string.Join(" ", modes.AvailableAimModes);
 
     private static string Text(object value) => value switch
     {

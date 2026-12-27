@@ -41,7 +41,7 @@ python tools/generate_weapons.py
 
 Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
-To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains an example for Vanilla Weapons Expanded, which this fork does not support.
+To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains examples for Vanilla Weapons Expanded and Rimsenal - Augmented Vanilla Pack, which this fork does not support.
 
 ```powershell
 python tools/generate_weapons.py --table tools/pilots/vwe-battle-rifle.toml --output artifacts/pilot
@@ -96,15 +96,27 @@ python tools/weapon_tool.py test --package artifacts/MW2_CE-1.7.zip
 python tools/weapon_tool.py test CE_Gun_AKM CE_Gun_SVD --package artifacts/MW2_CE-1.7.zip
 ```
 
-It starts the game once with a new map. All weapons take a little over a minute, and one weapon takes about 40 seconds. For each weapon, it attaches and removes every part and compares the weapon's values with those before. It fires the weapon without parts and with a part in every slot, saves, loads, compares again, and fires once more.
+You can also name any other weapon that the package changes, such as `Gun_AssaultRifle`, which CE calls the M16A4.
+
+It starts the game once with a new map. All weapons take about two minutes, and one weapon takes about 40 seconds. For each weapon, it attaches and removes every part and compares the weapon's values with those before. It fires the weapon without parts and with a part in every slot, saves, loads, compares again, and fires once more.
+
+Some weapons have a second barrel, a second magazine or a launcher, built in or as a part. The test finds this from CE's component and also:
+
+- changes every part with each side selected, and compares the ammunition of both sides, the values and the fire modes
+- reloads and fires both sides, without parts, with parts and after loading
+- saves one weapon with each side selected
+- opens the workbench, which must return the rounds of both sides to the inventory and select the first side
+- removes each launcher part, also while the launcher is selected, and checks that nothing of it remains
+
+The rifles that accept a launcher part, such as the AKM, [currently fail the last check](docs/plan/issue_6/04-pilot-results.md#fault-found-in-the-released-mod), because of a fault in the mod.
 
 A weapon that needs other checks counts as "partly covered", and the output names what is missing:
 
 - **One-use launchers and the flare gun** are not fired.
-- **A built-in second barrel or magazine** is fired, but its values with parts are not checked, and neither is saving while it is selected.
+- **A second barrel without a magazine of CE ammunition** is not checked.
 - **Components that the test does not know** are named.
 
-Neither command can judge the appearance or the position of the parts, the workbench window, or the sound. They also do not check switching between barrels while parts change, the bipod's buttons, reload times, or how non-player characters use the weapons. Look at the picture sheets and try new weapons by hand as well.
+Neither command can judge the appearance or the position of the parts, the workbench window, or the sound. They also do not check the bipod's buttons, reload times, or how non-player characters use the weapons. Look at the picture sheets and try new weapons by hand as well.
 
 Both commands follow the rules for safe runs that are described above for `export`. If a run fails, its log is in the newest folder in `artifacts/game-runs`.
 
