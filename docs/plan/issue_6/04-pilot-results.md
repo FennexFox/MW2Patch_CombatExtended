@@ -211,7 +211,7 @@ Measured on 2026-12-27 with RimWorld 1.7.5041, all three CE add-ons, VWE and the
 | Command | Result | Time |
 | --- | --- | --- |
 | `check`, 78 weapons and the pilot | No faults | 2 game runs, 45 to 47 seconds in the game |
-| `test`, 78 weapons and the pilot | 67 passed, 12 partly covered, 0 failed. A second run gave the same result file. | 61 to 71 seconds |
+| `test`, 78 weapons and the pilot | 67 passed, 12 partly covered, 0 failed. Three runs of the final test gave the same result file. | 67 to 75 seconds |
 | `test`, one weapon | Passed | 33 seconds, almost all of it for starting the game |
 
 The full test is short enough, so it is not split by add-on. Neither command found a fault in the released mod.
@@ -254,17 +254,29 @@ The missing ammunition component led to one more rule in the patch check: it als
 
 ### False alarms during development
 
-All of them were mistakes in the test, and none remains:
+All of them were mistakes in the test and are fixed. The last two appeared only in some runs, because the map and the fragments are random. So a single clean run does not rule out others of this kind.
 
 - **Folded bipod:** CE applies the values of a folded bipod when a weapon appears on the map. The test took the original values before that.
 - **Wear:** weapons on the ground lose hit points while others are fired, which changes several values. The test now compares all weapons directly after loading.
 - **Tired pawn:** the test takes more than a day in the game, and the pawn went to sleep instead of shooting. Its needs are now filled before each step.
+- **Late fragments:** CE launches the fragments of an explosion over up to ten frames, even after the game was replaced by the loaded one. A fragment that then hit rock or a wall read freed memory, and the test reported an error of the game. A review found this. The test now waits after each weapon until nothing flies or explodes for twelve frames. An error during this wait counts for the weapon.
+- **Sleeping enemies:** the random map can have ancient ruins with sleeping mechanoids, which the game does not list as pawns of the map. The test did not remove them, and they woke up and shot the pawn. It now removes them, and also hives and cryptosleep caskets, before each weapon.
+
+Both were reproduced with two or three explosive weapons and temporary changes that made them likely:
+
+| Test code | Temporary changes | Runs | Late fragments | Pawn shot or unable to shoot |
+| --- | --- | --- | --- | --- |
+| Before the fixes | Rock near the target, or a mechanoid on the map | 13 | 7 | 3 |
+| Waits for late effects | Rock near the target | 22 | 0 | 4 |
+| Both fixes | Rock near the target and a mechanoid on the map | 6 | 0 | 0 |
+
+Two more of the 22 runs failed because of a mistake in the temporary logging.
 
 ### Cost
 
 | Item | Result |
 | --- | --- |
-| Game runs | 17 in total: 8 exports and 9 tests. None crashed or timed out. Two commands refused to start because another project was using the game. |
-| Code | 658 added lines: 191 in `weapon_tool.py`, 10 in `export_mod`, and 457 in `test_mod`, of which 428 are C#. Unit tests add 56 more. |
+| Game runs | 63 in total: 8 exports, 14 tests, and 41 short tests to reproduce the last two false alarms. None crashed or timed out. Two commands refused to start because another project was using the game. |
+| Code | 689 added lines: 192 in `weapon_tool.py`, 10 in `export_mod`, and 487 in `test_mod`, of which 458 are C#. Unit tests add 56 more. |
 
 This is more than the 300 to 500 lines that were estimated. Naming what is not covered, checking values beyond the few that the pilot's test read, and readable formatting took the most.

@@ -179,7 +179,8 @@ def check(setup, package, tables, timeout):
 def judge(names, lines):
     """Return ({weapon: state}, {weapon: untested features}, faults) from the lines that the test mod wrote."""
     results = [line.split("\t") for line in lines]
-    faults = [f"{name or 'game'}: {check}: {detail}" for state, name, check, detail in results if state == "FAIL"]
+    # An error of the interface repeats in every frame.
+    faults = list(dict.fromkeys(f"{name or 'game'}: {check}: {detail}" for state, name, check, detail in results if state == "FAIL"))
     states, untested = {}, {}
     for name in names:
         own = [(state, check, detail) for state, weapon, check, detail in results if weapon == name]

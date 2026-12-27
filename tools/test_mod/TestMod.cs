@@ -26,7 +26,7 @@ public class Runner(Game _) : GameComponent
         Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
         flow ??= WeaponTest.Run();
         bool more = false;
-        WeaponTest.Try("", "test", () => more = flow.MoveNext());
+        WeaponTest.Try(WeaponTest.Current, WeaponTest.BetweenChecks, () => more = flow.MoveNext());
         if (!more)
             WeaponTest.Finish();
     }
@@ -49,6 +49,9 @@ public static class WeaponTest
     private static readonly StreamWriter Output = new(Path.Combine(Folder, "results.partial.txt")) { AutoFlush = true };
     private static readonly List<string> Errors = new();
     private static bool finished;
+    public const string BetweenChecks = "between checks";
+    /// <summary>The weapon whose late effects can still cause errors between two checks.</summary>
+    public static string Current = "";
     private static Pawn pawn;
     private static ThingWithComps weapon;
 
@@ -81,8 +84,8 @@ public static class WeaponTest
             problem = string.Join("; ", Errors.Distinct().Take(3).Prepend(problem).Where(text => text != ""));
             Errors.Clear();
         }
-        // The runner reports its own step only when something is wrong.
-        if (problem != "" || name != "")
+        // Steps that belong to no weapon, and the time between checks, are reported only when something is wrong.
+        if (problem != "" || name != "" && check != BetweenChecks)
             Write(problem == "" ? "ok" : "FAIL", name, check, problem);
         Log.ResetMessageCount();
     }
@@ -115,7 +118,10 @@ public static class WeaponTest
         foreach (string name in File.ReadAllLines(Path.Combine(Folder, "test-request.txt")).Where(line => line != ""))
         {
             weapon = null;
+            Current = name;
             Try(name, "parts and firing", () => TestWeapon(name));
+            foreach (object frame in LateEffects())
+                yield return frame;
             if (weapon is { Destroyed: false } && Slots != null)
             {
                 Idle();
@@ -124,8 +130,8 @@ public static class WeaponTest
                 GenPlace.TryPlaceThing(weapon, pawn.Position + new IntVec3(0, 0, -20), pawn.Map, ThingPlaceMode.Near);
                 tested.Add(weapon);
             }
-            yield return null;
         }
+        Current = "";
         string id = pawn.ThingID;
         // Weapons on the ground wear, so read the values just before saving.
         var saved = tested.ToDictionary(thing => thing.ThingID, thing =>
@@ -153,6 +159,7 @@ public static class WeaponTest
         // Firing takes time, in which the other weapons wear. So compare all of them first.
         foreach ((string key, var before) in saved)
         {
+            Current = before.def;
             Try(before.def, "firing after loading", () =>
             {
                 weapon = (ThingWithComps)loaded[key];
@@ -160,6 +167,28 @@ public static class WeaponTest
                 Equip();
                 return Unsupported() == null ? Fire() : "";
             });
+            foreach (object frame in LateEffects())
+                yield return frame;
+        }
+    }
+
+    /// <summary>
+    /// Waits until nothing flies or explodes any more. CE launches the fragments of an explosion in up to ten portions, one per
+    /// frame and not per tick, and does not stop when the game is replaced. So one frame without a projectile is not
+    /// enough: a portion can hit something at once. Any projectile can explode and start the count again.
+    /// </summary>
+    private static IEnumerable LateEffects()
+    {
+        ListerThings things = pawn.Map.listerThings;
+        Thing Active() => things.ThingsInGroup(ThingRequestGroup.Projectile).Concat(things.ThingsOfDef(CE_ThingDefOf.ExplosionCE)).FirstOrDefault();
+        for (int quiet = 0; quiet < 12; quiet++)
+        {
+            if (Active() != null)
+            {
+                quiet = 0;
+                if (!TickUntil(() => Active() == null, 2500))
+                    throw new InvalidOperationException($"{Active()} is still active");
+            }
             yield return null;
         }
     }
@@ -169,8 +198,6 @@ public static class WeaponTest
         DebugSettings.enableStoryteller = false;
         DebugSettings.enableRandomMentalStates = false;
         Map map = Find.CurrentMap;
-        foreach (Pawn other in map.mapPawns.AllPawnsSpawned.ToList())
-            other.Destroy();
         foreach (IntVec3 cell in GenRadial.RadialCellsAround(map.Center, 30, true).Where(cell => cell.InBounds(map)))
         {
             Clear(map, cell);
@@ -211,6 +238,9 @@ public static class WeaponTest
 
     private static void Equip()
     {
+        // Ancient ruins on the random map hold enemies. The game does not list sleeping ones as pawns of the map.
+        foreach (Thing thing in pawn.Map.listerThings.AllThings.Where(thing => thing is Pawn or Hive or Building_Casket && thing != pawn).ToList())
+            thing.Destroy();
         pawn.health.RemoveAllHediffs();
         Idle();
         pawn.equipment.DestroyAllEquipment();

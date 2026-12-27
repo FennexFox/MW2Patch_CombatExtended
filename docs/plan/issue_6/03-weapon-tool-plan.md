@@ -264,7 +264,7 @@ Each step is one small pull request to `develop`. Sizes are relative to each oth
 | 4 | Reduced to `check`, which compares an export with this patch to one without it. Done. `inspect`, the rule for outdated exports and the `unresolved` list were dropped. |
 | 5 and 6 | Dropped: `build` and `draft` |
 | 7 | Reduced to `test` for ordinary weapons. Done. It names what it does not cover. |
-| 8 | Reduced to one weapon with a secondary function. Open, because it needs a mod that is not installed. |
+| 8 | Reduced to one weapon with a secondary function. Open. The test of the second barrel is built with existing weapons first. Rimsenal - Augmented Vanilla Pack, which the user has installed, is the last check. |
 | 9 | Dropped: the AI skill |
 
 The rest of this section describes the original steps.
