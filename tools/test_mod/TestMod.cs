@@ -147,6 +147,9 @@ public static class WeaponTest
         }
         Current = "";
         string id = pawn.ThingID;
+        // Rain that starts or ends changes how fast weapons on the ground wear.
+        WeatherManager weather = pawn.Map.weatherManager;
+        weather.curWeather = weather.lastWeather = WeatherDefOf.Clear;
         // Weapons on the ground wear, so read the values just before saving.
         var saved = tested.ToDictionary(thing => thing.ThingID, thing =>
         {
