@@ -62,14 +62,14 @@ namespace MW2Patch_CombatExtended {
             var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
                 ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
             var secondaryAmmoProps = desiredUnderBarrelProps?.propsUnderBarrel;
-            // The selected launcher was removed or replaced. Switch back while CE still has its settings.
-            // A built-in second barrel keeps its ammo settings and stays selected.
-            if (compUnderBarrel?.usingUnderBarrel == true
-                && compUnderBarrel.Props?.propsUnderBarrel != null
+            // The launcher was removed or replaced. Unload it while CE still has its settings.
+            // A built-in second barrel keeps its ammo settings, so it stays loaded and selected.
+            if (compAmmo != null
+                && compUnderBarrel?.Props?.propsUnderBarrel != null
                 && !ReferenceEquals(compUnderBarrel.Props.propsUnderBarrel, secondaryAmmoProps)) {
                 compUnderBarrel._defVerbProps = null;
                 compUnderBarrel._compPropsFireModes = comp.GetCompProps_FireModes();
-                compUnderBarrel.SwithToB();
+                UnloadLauncher(compUnderBarrel, compAmmo);
             }
             var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
             // An empty launcher must not pass its ammo type on to one of another caliber.
@@ -200,6 +200,30 @@ namespace MW2Patch_CombatExtended {
                         compFireModes.InitAvailableFireModes();
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Returns the launcher's rounds to the inventory of the weapon's holder and selects the main gun,
+        /// as PostOpenGunsmith does. The main gun keeps its rounds. Without a holder, CE cannot unload and
+        /// the launcher's rounds stay in the weapon.
+        /// </summary>
+        private static void UnloadLauncher(CompUnderBarrel compUnderBarrel, CompAmmoUser compAmmo) {
+            AmmoDef mainGunSelectedAmmo = null;
+            if (!compUnderBarrel.usingUnderBarrel) {
+                if (compUnderBarrel.UnderBarrelMagCount == 0) {
+                    return;
+                }
+                mainGunSelectedAmmo = compAmmo.SelectedAmmo;
+                compUnderBarrel.SwitchToUB();
+            }
+            if (compAmmo.TryUnload(true)) {
+                // CE keeps the count while its ammo system is disabled.
+                compAmmo.CurMagCount = 0;
+            }
+            compUnderBarrel.SwithToB();
+            if (mainGunSelectedAmmo != null) {
+                compAmmo.SelectedAmmo = mainGunSelectedAmmo;
             }
         }
 

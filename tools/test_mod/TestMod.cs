@@ -406,44 +406,51 @@ public static class WeaponTest
         if (Second.UnderBarrelMagCount != 0)
             return $"is attached with {AmmoState(true)}";
         TestSecondSide(Slots.MountAdapters.Count - part.AdditionalAdapters.Count, problems);
-        string Removed()
+        // The launcher's rounds must return to the inventory. The first side must be selected and keep its own.
+        string Change(ModularPartsDef next, bool selected = false)
         {
+            pawn.inventory.DestroyAll();
             string first = AmmoState(false);
-            Attach(mount, null);
-            if (UsesSecond || HasSecond || Second.CompGetGizmosExtra().Any())
-                return $"leaves its function: second side selected {UsesSecond}, ammunition set {Ammo.Props.ammoSet.defName}";
-            if (AmmoState(false) != first || Ammo.SelectedAmmo != Ammo.CurrentAmmo)
-                return $"changed the first side from {first} to {AmmoState(false)} with {Ammo.SelectedAmmo?.defName} chosen";
-            Fill();
-            return Difference(bare, Values());
-        }
-        string problem = OpenWorkbench();
-        if (problem == "")
-            problem = Labeled("after removal at the workbench", Removed());
-        // The work takes time, in which the player can still use the switch.
-        void SelectEmpty()
-        {
-            Attach(mount, part);
-            Fill(true);
-            Ammo.CurMagCount = 0;
-        }
-        SelectEmpty();
-        string selected = Labeled("removed while it is selected", Removed());
-        problem += (problem != "" && selected != "" ? ", " : "") + selected;
-        foreach (ModularPartsDef next in mount.GetAttatchableParts().Where(next => next != part && next?.HasModExtension<MW2PartsExtension_CEUnderbarrel>() == true))
-        {
-            SelectEmpty();
-            string first = AmmoState(false);
+            AmmoDef chosen = selected ? Side(false).ammo : Ammo.SelectedAmmo;
+            (AmmoDef ammo, int count) = Side(true);
             Attach(mount, next);
-            string replaced = UsesSecond ? "the second side stays selected"
-                : AmmoState(false) != first ? $"the first side changed from {first} to {AmmoState(false)}" : "";
-            if (!UsesSecond)
-                Switch();
+            int returned = ammo == null ? 0 : pawn.inventory.Count(ammo) * ammo.ammoCount;
+            pawn.inventory.DestroyAll();
+            string fault = returned != count ? $"returned {returned} of {count} {ammo?.defName}. " : "";
+            if (UsesSecond || HasSecond != (next != null) || Second.CompGetGizmosExtra().Any() != (next != null))
+                return fault + $"leaves its function: second side selected {UsesSecond}, ammunition set {Ammo.Props.ammoSet.defName}";
+            if (AmmoState(false) != first || Ammo.SelectedAmmo != chosen)
+                return fault + $"changed the first side from {first} to {AmmoState(false)} with {Ammo.SelectedAmmo?.defName} chosen";
+            if (Side(true).count != 0)
+                return fault + $"leaves {AmmoState(true)}";
+            if (next == null)
+            {
+                Fill();
+                return fault + Difference(bare, Values());
+            }
+            Switch();
             if (SecondProps.propsUnderBarrel.ammoSet.ammoTypes.All(link => link.ammo != Ammo.CurrentAmmo))
-                replaced += $" and the new launcher expects {Ammo.CurrentAmmo?.defName}";
-            if (replaced + CheckSide() is var fault and not "")
-                problem += $"{(problem == "" ? "" : ", ")}replaced by {next.defName} while it is selected: {fault}";
+                fault += $"the new launcher expects {Ammo.CurrentAmmo?.defName}. ";
+            return fault + CheckSide();
         }
+        var faults = new List<string> { OpenWorkbench(), Labeled("after removal at the workbench", Change(null)) };
+        // The work takes time, in which the player can still use the switch and reload.
+        foreach (ModularPartsDef next in mount.GetAttatchableParts().Where(next => next != part && next?.HasModExtension<MW2PartsExtension_CEUnderbarrel>() == true).Prepend(null))
+            foreach ((bool selected, bool loaded) in new[] { (false, false), (false, true), (true, false), (true, true) })
+            {
+                Attach(mount, part);
+                Fill(true);
+                if (!loaded)
+                    Ammo.CurMagCount = 0;
+                if (!selected)
+                {
+                    Switch();
+                    Ammo.SelectedAmmo = FirstAmmoSet.ammoTypes[0].ammo;
+                }
+                faults.Add(Labeled((next == null ? "removed" : $"replaced by {next.defName}") + (loaded ? " loaded" : " empty")
+                    + (selected ? " while it is selected" : ""), Change(next, selected)));
+            }
+        string problem = string.Join(", ", faults.Where(fault => fault != ""));
         // Leave a weapon that the next checks can use, with an empty launcher.
         Attach(mount, part);
         OpenWorkbench();
