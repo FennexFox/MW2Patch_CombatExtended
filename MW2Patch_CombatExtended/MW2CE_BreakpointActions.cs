@@ -55,6 +55,9 @@ namespace MW2Patch_CombatExtended {
                 compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
             }
 
+            var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
+            var newProp_FireModes = comp.GetCompProps_FireModes();
+
             //CompUnderBarrel
             if (compUB != null) {
                 compUB._defVerbProps = null;
@@ -64,7 +67,6 @@ namespace MW2Patch_CombatExtended {
             }
 
             //CompAmmoUser
-            var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
             if (newProp_AmmoUser != null) {
                 var compAmmo = thing.TryGetComp<CompAmmoUser>();
                 if (compAmmo != null) {
@@ -82,7 +84,6 @@ namespace MW2Patch_CombatExtended {
             }
 
             //CompFireModes
-            var newProp_FireModes = comp.GetCompProps_FireModes();
             if(newProp_FireModes != null) {
                 var compFMode = thing.TryGetComp<CompFireModes>();
                 if (compFMode != null) {
