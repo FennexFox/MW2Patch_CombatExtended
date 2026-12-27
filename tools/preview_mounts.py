@@ -136,7 +136,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     setup = load(parser, args)
-    active = setup.mods.keys()
+    active = setup.active
     loaded = [folder for folder, needs in load_folders(ET.parse(ROOT / "packaging/loadFolders.xml").getroot())
               if not needs or needs & active]
     common = setup.role("mw2") / "Common"

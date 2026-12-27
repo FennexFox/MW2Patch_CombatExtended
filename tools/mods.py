@@ -9,6 +9,8 @@ from package_mod import ROOT
 
 SETTINGS = Path(__file__).with_name("local.toml")
 VERSION = (1, 7)
+CORE = "ludeon.rimworld"
+HARMONY = "brrainz.harmony"
 # Mods that the tools look up by option name, with their package IDs.
 ROLES = {"mw2": "kaitorisenkou.modularweapons2", "ce": "ceteam.combatextended",
          "attachments": "ceteam.combatextendedattachments", "guns": "ceteam.combatextendedguns",
@@ -16,7 +18,7 @@ ROLES = {"mw2": "kaitorisenkou.modularweapons2", "ce": "ceteam.combatextended",
 ADDONS = ("attachments", "guns", "armory")
 TITLES = {"mw2": "ModularWeapons 2", "ce": "Combat Extended", "attachments": "CE Attachments",
           "guns": "CE Guns", "armory": "CE Armory"}
-SETTINGS_KEYS = {"game", "upstream", "mod_root", "mods"}
+SETTINGS_KEYS = {"game", "upstream", "expansions", "mod_root", "mods"}
 
 
 def package_id(mod):
@@ -62,10 +64,18 @@ def content_dirs(mod, active=frozenset()):
 
 
 class Setup:
-    """The game directory, the upstream archive and the mods in load order, as {package ID: directory}."""
+    """The game directory, the upstream archive, and the expansions and mods in load order.
 
-    def __init__(self, game, upstream, mods):
-        self.game, self.upstream, self.mods = game, upstream, mods
+    Expansions and mods are {package ID: directory}.
+    """
+
+    def __init__(self, game, upstream, expansions, mods):
+        self.game, self.upstream, self.expansions, self.mods = game, upstream, expansions, mods
+
+    @property
+    def active(self):
+        """The package IDs that decide which folders of a mod load."""
+        return {CORE} | self.expansions.keys() | self.mods.keys()
 
     def role(self, name):
         """Return the directory of a mod in ROLES, or None if it is not listed."""
@@ -79,27 +89,30 @@ def add_arguments(parser):
 
 
 def read_settings(path):
-    """Return the game, upstream archive and mod directories from a settings file."""
+    """Return the setup that a settings file describes."""
     values = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     if unknown := values.keys() - SETTINGS_KEYS:
         raise ValueError("unknown keys: " + ", ".join(sorted(unknown)))
     # Relative paths start at the repository root, and mods at mod_root if it is set.
     game, upstream = (ROOT / values[key] if key in values else None for key in ("game", "upstream"))
     mod_root = ROOT / values.get("mod_root", "")
-    mods = {}
-    for entry in values.get("mods", []):
-        mod = mod_root / entry
+    if values.get("expansions") and game is None:
+        raise ValueError("expansions needs game")
+    expansions, mods = {}, {}
+    folders = [(expansions, game / "Data" / entry) for entry in values.get("expansions", [])]
+    folders += [(mods, mod_root / entry) for entry in values.get("mods", [])]
+    for group, mod in folders:
         if not (mod / "About/About.xml").is_file():
             raise ValueError(f"{mod} has no About/About.xml")
-        if (name := package_id(mod)) in mods:
-            raise ValueError(f"{name} is listed twice: {mods[name]} and {mod}")
-        mods[name] = mod
-    return Setup(game, upstream, mods)
+        if (name := package_id(mod)) in group:
+            raise ValueError(f"{name} is listed twice: {group[name]} and {mod}")
+        group[name] = mod
+    return Setup(game, upstream, expansions, mods)
 
 
 def load(parser, args):
     """Combine the settings file with the options that add_arguments defined."""
-    setup = Setup(None, None, {})
+    setup = Setup(None, None, {}, {})
     path = args.settings or (SETTINGS if SETTINGS.is_file() else None)
     if path:
         try:

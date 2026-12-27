@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MW2 CE definition export</name>
+  <author>MW2Patch_CombatExtended</author>
+  <packageId>mw2ce.tools.export</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Development tool. Writes weapon definitions to the save folder and closes the game. tools/weapon_tool.py installs and removes it.</description>
+</ModMetaData>

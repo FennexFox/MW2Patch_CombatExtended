@@ -47,6 +47,20 @@ The package check and the preview read the installed mods. Copy `tools/local.exa
 
 Command-line options replace single entries: `--mw2`, `--ce`, `--attachments`, `--guns` and `--armory` for the mods, and for the package check also `--upstream` and `--core`. With all of them, no settings file is needed. `--settings` reads another file.
 
+### Read a weapon's definition from the game
+
+Other mods can change a weapon with patches or code, so its XML file does not always show what the game uses. This command starts the game once, writes the named weapons to `artifacts/export.xml` and closes the game. It needs Windows, the .NET 10 SDK, and Harmony in the settings file.
+
+```powershell
+python tools/weapon_tool.py export VWE_Gun_BattleRifle CE_Gun_AKM
+```
+
+The export contains the XML after all patches, the XML after inheritance, the values after startup, and the definitions that inherit from each weapon. It covers the weapons without this patch. To check the patch itself, add `--with-patch` and the folder of an unpacked build.
+
+The command refuses to start while RimWorld is running. It uses its own save folder in `artifacts/game-runs`, so your saves and mod list stay as they are. It copies the small mod from `tools/export_mod` into the game's `Mods` folder and removes it afterwards. The release package never contains that mod. If the command is killed, delete the leftover `MW2CE_Temp_Export` folder by hand.
+
+Exports contain other mods' data, so do not commit them. After a change to `tools/game.py`, run `python tools/test_game.py`. It uses a stand-in for the game.
+
 ### Check the package
 
 After packaging, check the ZIP against the upstream archive and the installed mods.
