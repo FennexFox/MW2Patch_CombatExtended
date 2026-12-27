@@ -41,22 +41,28 @@ python tools/generate_weapons.py
 
 Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
+### Set the paths for the checks
+
+The package check and the preview read the installed mods. Copy `tools/local.example.toml` to `tools/local.toml` and set the paths to the game, the upstream archive and each mod's directory, which contains its `About` folder. Git ignores the copy. List the mods in load order. ModularWeapons 2 and CE are required, the three CE add-ons are optional, and you can add any other mod whose textures the preview needs.
+
+Command-line options replace single entries: `--mw2`, `--ce`, `--attachments`, `--guns` and `--armory` for the mods, and for the package check also `--upstream` and `--core`. With all of them, no settings file is needed. `--settings` reads another file.
+
 ### Check the package
 
-After packaging, check the ZIP against the upstream archive and the installed mods. Point the five mod arguments to the directories containing each mod's `About` folder.
+After packaging, check the ZIP against the upstream archive and the installed mods.
 
 ```powershell
-python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --armory 'path/to/CombatExtendedArmory'
+python tools/check_package.py artifacts/MW2_CE-1.7.zip
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. If an add-on is not listed, the script skips its combinations and says so. Run all eight before a release. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 
-With Python and Pillow installed, run the following command from the repository root with the same mod directories.
+With Python and Pillow installed, run the following command from the repository root. It reads the same settings and skips the weapons of add-ons that are not listed.
 
 ```powershell
-python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --armory 'path/to/CombatExtendedArmory' --output artifacts/mount-previews
+python tools/preview_mounts.py --output artifacts/mount-previews
 ```
 
 Each sheet shows the original sprite and one XML composite per compatible part, including sights reached through adapters. Inspect the sight base against the rail, the muzzle part against the barrel end, and the side device against the body. The script flags disconnected layers. A sight buried in the receiver can still pass that check.
