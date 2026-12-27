@@ -50,6 +50,10 @@ namespace MW2Patch_CombatExtended {
             // CompUnderBarrel gets the main gun's settings below and applies them when the player switches back.
             var compUB = thing.TryGetComp<CompUnderBarrel>();
             var newProp_UnderBarrel = comp.GetCompProps_UnderBarrel();
+            var oldProp_Launcher = compUB?.Props?.propsUnderBarrel;
+            if (oldProp_Launcher != null && oldProp_Launcher != newProp_UnderBarrel?.propsUnderBarrel) {
+                UnloadUnderBarrel(compUB);
+            }
             var usingUB = compUB != null && compUB.usingUnderBarrel && newProp_UnderBarrel?.propsUnderBarrel != null;
             if (usingUB) {
                 compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
@@ -145,6 +149,37 @@ namespace MW2Patch_CombatExtended {
                 }
             }
             verb.verbProps = verbProps;
+        }
+        /// <summary>
+        /// Returns the underbarrel's rounds to the holder's inventory and switches to the main gun.
+        /// Call it when the underbarrel is removed or replaced, while CompUnderBarrel still has the old settings.
+        /// Without a holder CE cannot unload, so the rounds stay in the weapon.
+        /// </summary>
+        static void UnloadUnderBarrel(CompUnderBarrel compUB) {
+            var compAmmo = compUB.CompAmmo;
+            if (compUB.usingUnderBarrel || compUB.UnderBarrelMagCount > 0) {
+                // The verb already has the new parts. Switching would replace its settings.
+                var verb = compUB.CompEq.PrimaryVerb;
+                var verbProps = verb.verbProps;
+                AmmoDef selectedAmmo = null;
+                if (!compUB.usingUnderBarrel) {
+                    selectedAmmo = compAmmo.SelectedAmmo;
+                    compUB.SwitchToUB();
+                }
+                if (compAmmo.TryUnload(true)) {
+                    // TryUnload keeps the count while CE's ammo system is off.
+                    compAmmo.CurMagCount = 0;
+                }
+                compUB.SwithToB();
+                if (selectedAmmo != null) {
+                    compAmmo.SelectedAmmo = selectedAmmo;
+                }
+                verb.verbProps = verbProps;
+            }
+            // Another underbarrel must not start with the ammo type of this one.
+            if (compUB.UnderBarrelMagCount == 0) {
+                compUB.UnderBarrelLoadedAmmo = null;
+            }
         }
         // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
         static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
