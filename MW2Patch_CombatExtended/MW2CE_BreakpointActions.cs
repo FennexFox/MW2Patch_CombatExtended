@@ -93,39 +93,34 @@ namespace MW2Patch_CombatExtended {
 
                 if (compAmmo != null) {
                     if (usingSecondary) {
-                        if (compUnderBarrel.mainGunLoadedAmmo != null
+                        compUnderBarrel.mainGunMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
+                            desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo, compUnderBarrel.mainGunMagCount);
+                        if (compUnderBarrel.mainGunLoadedAmmo != null && compUnderBarrel.mainGunMagCount == 0
                             && !AmmoSetContains(desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo)) {
                             compUnderBarrel.mainGunLoadedAmmo = FirstAmmo(desiredAmmoProps);
-                            compUnderBarrel.mainGunMagCount = 0;
                         }
-                        compUnderBarrel.mainGunMagCount = Math.Min(
-                            compUnderBarrel.mainGunMagCount,
-                            Math.Max(0, desiredAmmoProps.magazineSize));
                     }
                     else {
                         // CE hides CurrentAmmo while its ammo system is disabled.
                         var currentAmmo = StoredCurrentAmmo(compAmmo);
                         var selectedAmmo = compAmmo.SelectedAmmo;
+                        compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
+                            desiredAmmoProps, currentAmmo, compAmmo.CurMagCount);
                         compAmmo.Initialize(desiredAmmoProps);
 
-                        if (currentAmmo != null && AmmoSetContains(desiredAmmoProps, currentAmmo)) {
-                            compAmmo.CurrentAmmo = currentAmmo;
-                        }
-                        else if (currentAmmo != null) {
+                        if (currentAmmo != null && compAmmo.CurMagCount == 0
+                            && !AmmoSetContains(desiredAmmoProps, currentAmmo)) {
                             compAmmo.CurrentAmmo = FirstAmmo(desiredAmmoProps);
-                            compAmmo.CurMagCount = 0;
                         }
 
                         if (selectedAmmo != null && AmmoSetContains(desiredAmmoProps, selectedAmmo)) {
                             compAmmo.SelectedAmmo = selectedAmmo;
                         }
                         else {
-                            compAmmo.SelectedAmmo = StoredCurrentAmmo(compAmmo);
+                            compAmmo.SelectedAmmo = AmmoSetContains(desiredAmmoProps, StoredCurrentAmmo(compAmmo))
+                                ? StoredCurrentAmmo(compAmmo)
+                                : FirstAmmo(desiredAmmoProps);
                         }
-
-                        compAmmo.CurMagCount = Math.Min(
-                            compAmmo.CurMagCount,
-                            Math.Max(0, desiredAmmoProps.magazineSize));
                     }
                 }
             }
@@ -332,6 +327,33 @@ namespace MW2Patch_CombatExtended {
             var result = (CompProperties_UnderBarrel)ShallowCopy.Invoke(baseProps, null);
             result.verbPropsUnderBarrel = verbProps;
             return result;
+        }
+
+        /// <summary>
+        /// Returns the main gun's rounds that its new settings cannot hold to the inventory of the weapon's
+        /// holder, and gives the number that stays loaded. Without a holder, CE cannot unload and all stay.
+        /// </summary>
+        private static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProps,
+            CompProperties_AmmoUser newProps, AmmoDef ammo, int count) {
+            var fitting = ammo == null || AmmoSetContains(newProps, ammo)
+                ? Math.Min(count, Math.Max(0, newProps.magazineSize))
+                : 0;
+            if (ammo == null || fitting == count) {
+                return fitting;
+            }
+
+            // CE unloads the whole magazine of the selected side, so show it only the rounds to return.
+            var activeProps = compAmmo.props;
+            var activeAmmo = StoredCurrentAmmo(compAmmo);
+            var activeCount = compAmmo.CurMagCount;
+            compAmmo.props = oldProps;
+            compAmmo.CurrentAmmo = ammo;
+            compAmmo.CurMagCount = count - fitting;
+            var unloaded = compAmmo.TryUnload(true);
+            compAmmo.props = activeProps;
+            compAmmo.CurrentAmmo = activeAmmo;
+            compAmmo.CurMagCount = activeCount;
+            return unloaded ? fitting : count;
         }
 
         private static bool AmmoSetContains(CompProperties_AmmoUser props, AmmoDef ammo) {

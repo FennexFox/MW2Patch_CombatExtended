@@ -71,6 +71,7 @@ public static class WeaponTest
     private static AmmoSetDef FirstAmmoSet =>
         Slots.AttachedParts.Select(part => part?.GetModExtension<MW2PartsExtension_CEAmmoUser>()?.ammoSetOverride)
             .FirstOrDefault(set => set != null) ?? weapon.def.GetCompProperties<CompProperties_AmmoUser>()?.ammoSet;
+    private static int FirstMagazine => (HasSecond ? Second.CompPropsAmmo : Ammo.Props).magazineSize;
     private static string Parts => string.Join("+", Slots.AttachedParts.Where(part => part != null).Select(part => part.defName));
 
     private static void Write(string state, string name, string check, string detail) =>
@@ -294,6 +295,12 @@ public static class WeaponTest
             return "it has no slots";
         foreach (ThingComp comp in weapon.AllComps.Where(comp => !KnownComps.Contains(comp.GetType())))
             Write("not covered", name, comp.GetType().Name, "a component that the test does not know");
+        // MW2's own weapons start with parts, some of which cannot be removed. Other weapons must start without.
+        if (def.modContentPack.PackageId == "kaitorisenkou.modularweapons2")
+        {
+            Write("not covered", name, "parts", "MW2's own weapon starts with parts, so only its magazines are changed");
+            return TestMagazines();
+        }
         var problems = new List<string>();
         Fill();
         Dictionary<string, string> bare = Values();
@@ -343,8 +350,8 @@ public static class WeaponTest
             problems.Add($"{mount.mountDef.defName} accepts no part");
         foreach (ModularPartsDef part in parts)
         {
-            string first = AmmoState(false), other = AmmoState(true), problem = "";
-            Attach(mount, part);
+            string other = AmmoState(true), problem = "";
+            string rounds = ChangeMagazine(() => Attach(mount, part));
             var launcher = part.GetModExtension<MW2PartsExtension_CEUnderbarrel>();
             var bipod = part.GetModExtension<MW2PartsExtension_CEBipod>();
             if (!Slots.AttachedParts.Contains(part) || Slots.AttachedParts.Count(p => p != null) != (others == "" ? 1 : 2))
@@ -357,20 +364,18 @@ public static class WeaponTest
                 problem = "does not give the weapon its bipod";
             else
                 problem = CheckSide();
-            // Another caliber empties the magazine, and a smaller magazine drops rounds.
-            bool keepsAmmo = Ammo == null || part.GetModExtension<MW2PartsExtension_CEAmmoUser>() == null;
-            if (problem == "" && keepsAmmo && AmmoState(false) != first)
-                problem = $"changed the ammunition from {first} to {AmmoState(false)}";
+            if (problem == "")
+                problem = rounds;
             if (problem == "" && launcher != null)
-            {
                 problem = TestLauncher(mount, part, bare, problems);
-                first = AmmoState(false);
-            }
-            Attach(mount, null);
+            // Remove a part for another caliber or a larger magazine with that magazine full.
+            if (part.HasModExtension<MW2PartsExtension_CEAmmoUser>())
+                Fill(second);
+            rounds = ChangeMagazine(() => Attach(mount, null));
             if (problem == "" && Parts != others)
                 problem = $"was not removed, the weapon has {Parts}";
-            if (problem == "" && keepsAmmo && AmmoState(false) != first)
-                problem = $"changed the ammunition from {first} to {AmmoState(false)}";
+            if (problem == "")
+                problem = rounds;
             if (problem == "" && launcher == null && AmmoState(true) != other)
                 problem = $"changed the second side from {other} to {AmmoState(true)}";
             if (problem == "")
@@ -382,6 +387,48 @@ public static class WeaponTest
             if (problem != "")
                 problems.Add($"{(second ? "second side selected, " : "")}{(others == "" ? "" : others + " with ")}{part.defName} {problem}");
         }
+    }
+
+    /// <summary>Replaces every magazine with every other one, with each side selected if the weapon accepts a launcher.</summary>
+    private static string TestMagazines()
+    {
+        static bool IsLauncher(ModularPartsDef part) => part?.HasModExtension<MW2PartsExtension_CEUnderbarrel>() == true;
+        if (Slots.MountAdapters.FirstOrDefault(mount => mount.GetAttatchableParts().Any(IsLauncher)) is { } launcher)
+            Attach(launcher, launcher.GetAttatchableParts().First(IsLauncher));
+        var problems = new List<string>();
+        MountAdapterClass magazine = Slots.MountAdapters.First(mount => mount.GetAttatchableParts().Any(part => part?.HasModExtension<MW2PartsExtension_CEAmmoUser>() == true));
+        foreach (bool second in HasSecond ? new[] { false, true } : new[] { false })
+            foreach (ModularPartsDef from in magazine.GetAttatchableParts().ToList())
+                foreach (ModularPartsDef to in magazine.GetAttatchableParts().Where(part => part != from).ToList())
+                {
+                    Attach(magazine, from);
+                    Fill(second);
+                    problems.Add(Labeled($"{(second ? "second side selected, " : "")}{from?.defName ?? "no part"} replaced by {to?.defName ?? "no part"}",
+                        ChangeMagazine(() => Attach(magazine, to)) + CheckSide()));
+                }
+        Fill(HasSecond);
+        return string.Join("; ", problems.Where(problem => problem != ""));
+    }
+
+    /// <summary>Changes a part. Rounds of the first side that still fit must stay, and the others must return to the inventory.</summary>
+    private static string ChangeMagazine(Action change)
+    {
+        if (Ammo == null)
+        {
+            change();
+            return "";
+        }
+        pawn.inventory.DestroyAll();
+        string before = AmmoState(false);
+        (AmmoDef ammo, int count) = Side(false);
+        change();
+        (AmmoDef newAmmo, int newCount) = Side(false);
+        bool fits = ammo == null || FirstAmmoSet.ammoTypes.Any(link => link.ammo == ammo);
+        int stays = fits ? Math.Min(count, FirstMagazine) : 0;
+        int returned = ammo == null ? 0 : pawn.inventory.Count(ammo) * ammo.ammoCount;
+        pawn.inventory.DestroyAll();
+        return newCount == stays && returned == count - stays && (fits ? newAmmo == ammo : FirstAmmoSet.ammoTypes.Any(link => link.ammo == newAmmo))
+            ? "" : $"changed the ammunition from {before} to {AmmoState(false)} and returned {returned}, but {stays} fit";
     }
 
     /// <summary>Changes the parts in all free slots with each side selected.</summary>
