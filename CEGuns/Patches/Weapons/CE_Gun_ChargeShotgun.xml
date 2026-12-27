@@ -35,7 +35,7 @@
             <partsMounts>
               <li>
                 <mountDef>MountMuzzle_Shotgun</mountDef>
-                <offset>(0.45,0.03)</offset>
+                <offset>(0.45,0.023)</offset>
                 <scale>(0.75,0.75)</scale>
                 <layerOrder>1</layerOrder>
               </li>
