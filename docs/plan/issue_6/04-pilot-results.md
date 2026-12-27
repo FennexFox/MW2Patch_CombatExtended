@@ -254,15 +254,16 @@ The missing ammunition component led to one more rule in the patch check: it als
 
 ### False alarms during development
 
-All of them were mistakes in the test and are fixed. The last two appeared only in some runs, because the map and the fragments are random. So a single clean run does not rule out others of this kind.
+All of them were mistakes in the test and are fixed. The last three appeared only in some runs, because the map, the weather and the fragments are random. So a single clean run does not rule out others of this kind.
 
 - **Folded bipod:** CE applies the values of a folded bipod when a weapon appears on the map. The test took the original values before that.
 - **Wear:** weapons on the ground lose hit points while others are fired, which changes several values. The test now compares all weapons directly after loading.
 - **Tired pawn:** the test takes more than a day in the game, and the pawn went to sleep instead of shooting. Its needs are now filled before each step.
 - **Late fragments:** CE launches the fragments of an explosion over up to ten frames, even after the game was replaced by the loaded one. A fragment that then hit rock or a wall read freed memory, and the test reported an error of the game. A review found this. The test now waits after each weapon until nothing flies or explodes for twelve frames. An error during this wait counts for the weapon.
 - **Sleeping enemies:** the random map can have ancient ruins with sleeping mechanoids, which the game does not list as pawns of the map. The test did not remove them, and they woke up and shot the pawn. It now removes them, and also hives and cryptosleep caskets, before each weapon.
+- **Rain:** found later, in a run with only CE Attachments. The weather was changing while the test saved, so the deterioration rate of all ten weapons on the ground differed by 0.002 after loading. The test now sets clear weather before it reads the values. With rain forced just before that, all ten weapons had no faults.
 
-Both were reproduced with two or three explosive weapons and temporary changes that made them likely:
+The late fragments and the sleeping enemies were reproduced with two or three explosive weapons and temporary changes that made them likely:
 
 | Test code | Temporary changes | Runs | Late fragments | Pawn shot or unable to shoot |
 | --- | --- | --- | --- | --- |
