@@ -295,18 +295,19 @@ Added on 2026-12-27, with the same versions and package. The test now covers wea
 | Reloading and firing | Both sides, without parts, with a part in each slot, and after loading. The side that is not fired must keep its rounds. |
 | Saving and loading | The weapon is saved with the second side selected, and a copy with the first. Selection, ammunition, parts, fire mode and values are compared. |
 | Workbench | This patch's function for the opened window must return the rounds of both sides to the inventory and select the first side |
-| Launcher parts | All checks above with the launcher attached. Then it is removed at the workbench, and once more while it is selected. |
+| Launcher parts | All checks above with the launcher attached. Then it is removed at the workbench, and once more while it is selected. Since the [correction](#correction), it is removed and also replaced with each other launcher part that fits, loaded and empty, with each side selected. The returned rounds are counted. |
 
 ### Loaded launcher rounds
 
-This rule was read from the code and confirmed in the game with the real workbench window and job. Nothing was invented for the test.
+**Rule, decided on 2026-12-27:** when a launcher part is removed or replaced, its rounds return to the inventory of the pawn who holds the weapon, whichever side is selected. A new launcher starts empty. The rounds of the main gun stay.
 
 - **Opening the workbench** unloads both sides into the inventory and selects the first side. So a launcher is normally removed empty.
-- **The pawn then works for 750 ticks**, and the player can still use the weapon. If the launcher is loaded again in that time and the first side is selected, the launcher is removed with its rounds. They still count in the rifle's mass and are there again when a launcher is attached. The test does not check this case, because no rule for it was found.
+- **The pawn then works for 750 ticks**, and the player can still use the weapon and load the launcher again. In `fork-0.4.0`, a launcher removed with rounds left them hidden in the rifle, where they still counted in its mass. The [correction](#correction) returns them.
+- **Without a holder**, for example when a weapon on the ground is changed by code, CE cannot unload it. The rounds then stay in the weapon, as before.
 
 ### Results
 
-The full test ran 80 weapons: the 78 finished ones, the VWE pilot and the M16A4, which was given by name.
+The full test ran 80 weapons with the package of `fork-0.4.0`: the 78 finished ones, the VWE pilot and the M16A4, which was given by name. [Correction](#correction) has the results since then.
 
 | Weapons | Result |
 | --- | --- |
@@ -319,6 +320,8 @@ Three runs of the final code took 114 to 117 seconds each and gave identical res
 
 ### Fault found in the released mod
 
+`fork-0.4.0` has this fault. It was corrected afterwards, see [below](#correction).
+
 **A rifle can lose its launcher and stay in launcher mode.** It affects all six rifles in this test that accept a launcher part: AKM, AK-12, M7, SIG MCX, M16A4 (`Gun_AssaultRifle`) and the VWE pilot.
 
 1. Remove the launcher at the workbench and accept.
@@ -329,7 +332,54 @@ It was reproduced with the real window and job on the AKM and the M16A4. The AKM
 
 Saving and loading repaired both rifles in the game: the first side was selected again and the magazine reloaded normally. Opening the workbench again did not.
 
-The cause is in `RefleshParts` in `MW2CE_BreakpointActions.cs`. It restores the settings of the weapon without a launcher, but leaves CE's `usingUnderBarrel` set. In a temporary build, calling CE's `SwithToB` before the launcher's settings are removed made the check pass on three rifles. The mod was not changed. Until it is, the test reports these rifles as failed.
+The cause is in `RefleshParts` in `MW2CE_BreakpointActions.cs`. It restores the settings of the weapon without a launcher, but leaves CE's `usingUnderBarrel` set. In a temporary build, calling CE's `SwithToB` before the launcher's settings are removed made the check pass on three rifles.
+
+### Correction
+
+`RefleshParts` now compares the ammunition settings of the second side with those of the attached parts. If they differ, the launcher was removed or replaced. It is then unloaded with CE's `TryUnload` and the first side is selected with `SwithToB`, in the same way as when the workbench opens. This happens while the old launcher's settings are still in place. The weapon's name plays no role. A built-in second barrel keeps its settings, so it stays loaded and selected.
+
+**Replacing one launcher with another had two faults**, on the four rifles that accept both the grenade launcher and the shotgun. Both were seen on the M16A4 with the real window and job:
+
+| Case | `fork-0.4.0` | Now |
+| --- | --- | --- |
+| Replaced while it is selected | The second side stays selected, with the new launcher's settings and the old launcher's ammunition type | The first side is selected |
+| Removed or replaced while loaded | The rounds stay hidden in the rifle, or are in the new launcher | The rounds are in the inventory |
+| Replaced in any way, old launcher empty | The new shotgun still expects 40 mm grenades. With such a grenade in the inventory, it loaded that one and would fire it as a rifle bullet. | The new launcher starts with its own first ammunition type and loads it |
+
+| Test with the corrected build | Result |
+| --- | --- |
+| Six rifles, every launcher part | All passed. With `fork-0.4.0`, all six fail. |
+| Real window and job, AKM and M16A4, launcher loaded again during the work, then removed or replaced | In all 15 cases, every launcher round was in the inventory once, also when the pawn carried far too much. The first side was selected with the correct magazine, ammunition and fire modes. The rifle and the new launcher reload and fire. |
+| Weapon on the ground, changed by code | The rounds stay in the weapon. After a replacement, they are in the new launcher. |
+| CE's ammunition system switched off | No errors. The launcher is empty afterwards. CE forgets the ammunition type of the main gun, as it does with its own switch. |
+| Full test, 83 weapons with both pilot tables | 80 passed, 3 partly covered as before, 0 failed. Three runs took 93 to 107 seconds and gave identical result files. |
+| `check`, 82 weapons | No faults |
+
+### Rounds of the main gun
+
+**Rule, decided on 2026-12-27:** when a part changes the caliber or makes the magazine smaller, the main gun's rounds that no longer fit return to the holder's inventory. Rounds that still fit stay loaded.
+
+Opening the workbench already empties the main gun. If the player reloaded it during the work, the rounds that no longer fit were lost. This was measured with the real window and job on the build before this correction. `fork-0.4.0` has the same code for it.
+
+| Weapon | Part change | Rounds in the weapon before | Lost before the correction | Returned now |
+| --- | --- | --- | --- | --- |
+| `MW2_AssaultCarbine` | To the 9 mm magazine | 30 | 30 | 30 |
+| `MW2_AssaultCarbine` | From the 9 mm magazine | 32 | 32 | 32 |
+| `MW2_AssaultCarbine` | To the 7.62 mm magazine | 30 | 30 | 30 |
+| `MW2_AssaultCarbine` | From the 7.62 mm magazine | 20 | 20 | 20 |
+| `Gun_Autopistol` | Longer magazine removed | 10 | 3 | 3 |
+
+`RefleshParts` gives only the rounds that no longer fit to CE's `TryUnload`, with the old settings. This works for either selected side.
+
+**Without a holder**, the rounds stay in the weapon, even if they no longer fit. Nothing is lost: opening the workbench unloads them once a pawn holds the weapon. Until then, the weapon can hold rounds of the wrong caliber or more than its magazine allows. From reading the code, this does not happen in normal play, because the gunsmith job works on the pawn's own weapon and new weapons are empty. The test did it by code.
+
+Parts of this kind fit only four of the weapons that the package changes: the autopistol, and the assault carbine, battle rifle and hunting rifle of MW2. The last three start with parts that cannot all be removed, so the game test changes only their magazines and reports the rest as not covered.
+
+| Test | Result |
+| --- | --- |
+| The four weapons with the build before this correction | All four fail |
+| The same with the correction, every pair of magazines, each side selected | No faults |
+| Full test, 87 weapons | 81 passed, 6 partly covered, 0 failed, in one run of 111 seconds. The 83 weapons of the earlier runs have the same results. The three MW2 weapons are new among the partly covered ones. |
 
 ### Deliberate faults on the second side
 

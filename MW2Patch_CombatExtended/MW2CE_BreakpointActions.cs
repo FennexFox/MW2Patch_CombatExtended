@@ -51,11 +51,31 @@ namespace MW2Patch_CombatExtended {
             var compFireModes = thing.TryGetComp<CompFireModes>();
             var compBipod = thing.TryGetComp<BipodComp>();
             var compUnderBarrel = thing.TryGetComp<CompUnderBarrel>();
-            var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
 
             // MW2 has rebuilt the weapon's verbs, even when only an optic changed.
             if (compFireModes != null) {
                 CachedFireModeVerb(compFireModes) = null;
+            }
+
+            var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
+            var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
+            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
+                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
+            var secondaryAmmoProps = desiredUnderBarrelProps?.propsUnderBarrel;
+            // The launcher was removed or replaced. Unload it while CE still has its settings.
+            // A built-in second barrel keeps its ammo settings, so it stays loaded and selected.
+            if (compAmmo != null
+                && compUnderBarrel?.Props?.propsUnderBarrel != null
+                && !ReferenceEquals(compUnderBarrel.Props.propsUnderBarrel, secondaryAmmoProps)) {
+                compUnderBarrel._defVerbProps = null;
+                compUnderBarrel._compPropsFireModes = comp.GetCompProps_FireModes();
+                UnloadLauncher(compUnderBarrel, compAmmo);
+            }
+            var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
+            // An empty launcher must not pass its ammo type on to one of another caliber.
+            if (!usingSecondary && secondaryAmmoProps != null && compUnderBarrel?.UnderBarrelMagCount == 0
+                && !AmmoSetContains(secondaryAmmoProps, compUnderBarrel.UnderBarrelLoadedAmmo)) {
+                compUnderBarrel.UnderBarrelLoadedAmmo = null;
             }
 
             var baseAmmoProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_AmmoUser) as CompProperties_AmmoUser;
@@ -73,39 +93,34 @@ namespace MW2Patch_CombatExtended {
 
                 if (compAmmo != null) {
                     if (usingSecondary) {
-                        if (compUnderBarrel.mainGunLoadedAmmo != null
+                        compUnderBarrel.mainGunMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
+                            desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo, compUnderBarrel.mainGunMagCount);
+                        if (compUnderBarrel.mainGunLoadedAmmo != null && compUnderBarrel.mainGunMagCount == 0
                             && !AmmoSetContains(desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo)) {
                             compUnderBarrel.mainGunLoadedAmmo = FirstAmmo(desiredAmmoProps);
-                            compUnderBarrel.mainGunMagCount = 0;
                         }
-                        compUnderBarrel.mainGunMagCount = Math.Min(
-                            compUnderBarrel.mainGunMagCount,
-                            Math.Max(0, desiredAmmoProps.magazineSize));
                     }
                     else {
                         // CE hides CurrentAmmo while its ammo system is disabled.
                         var currentAmmo = StoredCurrentAmmo(compAmmo);
                         var selectedAmmo = compAmmo.SelectedAmmo;
+                        compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
+                            desiredAmmoProps, currentAmmo, compAmmo.CurMagCount);
                         compAmmo.Initialize(desiredAmmoProps);
 
-                        if (currentAmmo != null && AmmoSetContains(desiredAmmoProps, currentAmmo)) {
-                            compAmmo.CurrentAmmo = currentAmmo;
-                        }
-                        else if (currentAmmo != null) {
+                        if (currentAmmo != null && compAmmo.CurMagCount == 0
+                            && !AmmoSetContains(desiredAmmoProps, currentAmmo)) {
                             compAmmo.CurrentAmmo = FirstAmmo(desiredAmmoProps);
-                            compAmmo.CurMagCount = 0;
                         }
 
                         if (selectedAmmo != null && AmmoSetContains(desiredAmmoProps, selectedAmmo)) {
                             compAmmo.SelectedAmmo = selectedAmmo;
                         }
                         else {
-                            compAmmo.SelectedAmmo = StoredCurrentAmmo(compAmmo);
+                            compAmmo.SelectedAmmo = AmmoSetContains(desiredAmmoProps, StoredCurrentAmmo(compAmmo))
+                                ? StoredCurrentAmmo(compAmmo)
+                                : FirstAmmo(desiredAmmoProps);
                         }
-
-                        compAmmo.CurMagCount = Math.Min(
-                            compAmmo.CurMagCount,
-                            Math.Max(0, desiredAmmoProps.magazineSize));
                     }
                 }
             }
@@ -146,10 +161,6 @@ namespace MW2Patch_CombatExtended {
                 }
             }
 
-            var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
-            var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
-            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
-                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
             var shouldRefreshUnderBarrel = compUnderBarrel != null
                 && (underBarrelExtension != null
                     || !ReferenceEquals(desiredUnderBarrelProps, baseUnderBarrelProps)
@@ -184,6 +195,30 @@ namespace MW2Patch_CombatExtended {
                         compFireModes.InitAvailableFireModes();
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Returns the launcher's rounds to the inventory of the weapon's holder and selects the main gun,
+        /// as PostOpenGunsmith does. The main gun keeps its rounds. Without a holder, CE cannot unload and
+        /// the launcher's rounds stay in the weapon.
+        /// </summary>
+        private static void UnloadLauncher(CompUnderBarrel compUnderBarrel, CompAmmoUser compAmmo) {
+            AmmoDef mainGunSelectedAmmo = null;
+            if (!compUnderBarrel.usingUnderBarrel) {
+                if (compUnderBarrel.UnderBarrelMagCount == 0) {
+                    return;
+                }
+                mainGunSelectedAmmo = compAmmo.SelectedAmmo;
+                compUnderBarrel.SwitchToUB();
+            }
+            if (compAmmo.TryUnload(true)) {
+                // CE keeps the count while its ammo system is disabled.
+                compAmmo.CurMagCount = 0;
+            }
+            compUnderBarrel.SwithToB();
+            if (mainGunSelectedAmmo != null) {
+                compAmmo.SelectedAmmo = mainGunSelectedAmmo;
             }
         }
 
@@ -292,6 +327,33 @@ namespace MW2Patch_CombatExtended {
             var result = (CompProperties_UnderBarrel)ShallowCopy.Invoke(baseProps, null);
             result.verbPropsUnderBarrel = verbProps;
             return result;
+        }
+
+        /// <summary>
+        /// Returns the main gun's rounds that its new settings cannot hold to the inventory of the weapon's
+        /// holder, and gives the number that stays loaded. Without a holder, CE cannot unload and all stay.
+        /// </summary>
+        private static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProps,
+            CompProperties_AmmoUser newProps, AmmoDef ammo, int count) {
+            var fitting = ammo == null || AmmoSetContains(newProps, ammo)
+                ? Math.Min(count, Math.Max(0, newProps.magazineSize))
+                : 0;
+            if (ammo == null || fitting == count) {
+                return fitting;
+            }
+
+            // CE unloads the whole magazine of the selected side, so show it only the rounds to return.
+            var activeProps = compAmmo.props;
+            var activeAmmo = StoredCurrentAmmo(compAmmo);
+            var activeCount = compAmmo.CurMagCount;
+            compAmmo.props = oldProps;
+            compAmmo.CurrentAmmo = ammo;
+            compAmmo.CurMagCount = count - fitting;
+            var unloaded = compAmmo.TryUnload(true);
+            compAmmo.props = activeProps;
+            compAmmo.CurrentAmmo = activeAmmo;
+            compAmmo.CurMagCount = activeCount;
+            return unloaded ? fitting : count;
         }
 
         private static bool AmmoSetContains(CompProperties_AmmoUser props, AmmoDef ammo) {
