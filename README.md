@@ -41,7 +41,7 @@ python tools/generate_weapons.py
 
 Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
-To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains an example for Vanilla Weapons Expanded, which this fork does not support.
+To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains examples for Vanilla Weapons Expanded and Rimsenal - Augmented Vanilla Pack, which this fork does not support.
 
 ```powershell
 python tools/generate_weapons.py --table tools/pilots/vwe-battle-rifle.toml --output artifacts/pilot
@@ -108,7 +108,7 @@ Some weapons have a second barrel, a second magazine or a launcher, built in or 
 - opens the workbench, which must return the rounds of both sides to the inventory and select the first side
 - removes each launcher part, also while the launcher is selected, and checks that nothing of it remains
 
-Six rifles that accept a launcher part [currently fail the last check](docs/plan/issue_6/04-pilot-results.md#fault-found-in-the-released-mod), because of a fault in the mod.
+The rifles that accept a launcher part, such as the AKM, [currently fail the last check](docs/plan/issue_6/04-pilot-results.md#fault-found-in-the-released-mod), because of a fault in the mod.
 
 A weapon that needs other checks counts as "partly covered", and the output names what is missing:
 

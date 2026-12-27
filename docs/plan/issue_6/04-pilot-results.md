@@ -347,3 +347,27 @@ All were made in one temporary build, each on one weapon. The repository was not
 | Rounds of the second side lost after loading | TP-82 | Found |
 | Settings of the launcher part not restored while loading | AKM | Found as an error of the game while loading, without the weapon's name |
 | Workbench does not unload the second side | Savage 2400 | Found |
+
+### Last check: three Rimsenal weapons
+
+Rimsenal - Augmented Vanilla Pack (Workshop 849231601, `rimsenal.EVP`) shows whether the tool works on weapons that it was not built with. The test was committed first and was not changed afterwards. The mod was loaded before MW2 and CE. `export` and `check` confirm the order of the loaded mods, and `test` used the same settings.
+
+| Weapon | Second side | Slots | Result on the first run |
+| --- | --- | --- | --- |
+| `Gun_FragcatRifle` | 40 mm launcher, 1 round | Sight, muzzle, side | Passed |
+| `Gun_ThundercatRifle` | EMP emitter, 15 charges | Sight, muzzle, side | Passed |
+| `Gun_ThumpercatCarbine` | Launcher, 3 rounds | Muzzle, side. A sight is already drawn. | Passed |
+
+- **The tool lacked nothing for these weapons.** `export`, `check` and `test` ran without a change. `check` found no faults on 82 weapons.
+- **Repeated runs:** two more runs of all three weapons passed as well.
+- **Fault check:** with a temporary build that swapped the ammunition of the Fragcat, emptied the Thundercat's emitter on a part change and lost the Thumpercat's selection after loading, all three failed for the right reason.
+- **Work by hand:** the slots and positions in `tools/pilots/rimsenal-cats.toml`. They were placed from the sprites, and all 33 pictures of the preview were looked at. Nobody has looked at them in the game.
+
+**What this does not show.** CE replaces Rimsenal's own launcher component with the one that the test already knows. A mod with its own component for a second barrel would only be reported as not covered. The Thundercat uses five charges per shot. The test sees that charges are used, but does not check how many.
+
+### Cost of this step
+
+| Item | Result |
+| --- | --- |
+| Tool code | 250 added and 45 removed lines: 243 added in `TestMod.cs` and 7 in `weapon_tool.py`. Unit tests add 9. The change after the Rimsenal test is 0 lines. |
+| Game runs | 16 in total: 8 while building and proving the test, of which 3 are the final full runs, and 8 with Rimsenal. None crashed or timed out. |
