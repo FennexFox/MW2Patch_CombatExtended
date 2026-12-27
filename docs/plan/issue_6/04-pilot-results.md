@@ -355,17 +355,31 @@ The cause is in `RefleshParts` in `MW2CE_BreakpointActions.cs`. It restores the 
 | Full test, 83 weapons with both pilot tables | 80 passed, 3 partly covered as before, 0 failed. Three runs took 93 to 107 seconds and gave identical result files. |
 | `check`, 82 weapons | No faults |
 
-**Still open: rounds of the main gun.** If the player reloads the main gun during the work and the new part changes its caliber or makes its magazine smaller, those rounds are lost. This was seen with the real window and job:
+### Rounds of the main gun
 
-| Weapon | Part change | Rounds before | Rounds after, in the weapon, inventory and on the map |
-| --- | --- | --- | --- |
-| `MW2_AssaultCarbine` | To the 9 mm magazine | 30 | 0 |
-| `MW2_AssaultCarbine` | From the 9 mm magazine | 32 | 0 |
-| `MW2_AssaultCarbine` | To the 7.62 mm magazine | 30 | 0 |
-| `MW2_AssaultCarbine` | From the 7.62 mm magazine | 20 | 0 |
-| `Gun_Autopistol` | Longer magazine removed | 10 | 7 |
+**Rule, decided on 2026-12-27:** when a part changes the caliber or makes the magazine smaller, the main gun's rounds that no longer fit return to the holder's inventory. Rounds that still fit stay loaded.
 
-The correction does not change this. The game test does not check it.
+Opening the workbench already empties the main gun. If the player reloaded it during the work, the rounds that no longer fit were lost. This was measured with the real window and job on the build before this correction. `fork-0.4.0` has the same code for it.
+
+| Weapon | Part change | Rounds in the weapon before | Lost before the correction | Returned now |
+| --- | --- | --- | --- | --- |
+| `MW2_AssaultCarbine` | To the 9 mm magazine | 30 | 30 | 30 |
+| `MW2_AssaultCarbine` | From the 9 mm magazine | 32 | 32 | 32 |
+| `MW2_AssaultCarbine` | To the 7.62 mm magazine | 30 | 30 | 30 |
+| `MW2_AssaultCarbine` | From the 7.62 mm magazine | 20 | 20 | 20 |
+| `Gun_Autopistol` | Longer magazine removed | 10 | 3 | 3 |
+
+`RefleshParts` gives only the rounds that no longer fit to CE's `TryUnload`, with the old settings. This works for either selected side.
+
+**Without a holder**, the rounds stay in the weapon, even if they no longer fit. Nothing is lost: opening the workbench unloads them once a pawn holds the weapon. Until then, the weapon can hold rounds of the wrong caliber or more than its magazine allows. From reading the code, this does not happen in normal play, because the gunsmith job works on the pawn's own weapon and new weapons are empty. The test did it by code.
+
+Parts of this kind fit only four of the weapons that the package changes: the autopistol, and the assault carbine, battle rifle and hunting rifle of MW2. The last three start with parts that cannot all be removed, so the game test changes only their magazines and reports the rest as not covered.
+
+| Test | Result |
+| --- | --- |
+| The four weapons with the build before this correction | All four fail |
+| The same with the correction, every pair of magazines, each side selected | No faults |
+| Full test, 87 weapons | 81 passed, 6 partly covered, 0 failed, in one run of 111 seconds. The 83 weapons of the earlier runs have the same results. The three MW2 weapons are new among the partly covered ones. |
 
 ### Deliberate faults on the second side
 

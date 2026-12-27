@@ -98,7 +98,7 @@ python tools/weapon_tool.py test CE_Gun_AKM CE_Gun_SVD --package artifacts/MW2_C
 
 You can also name any other weapon that the package changes, such as `Gun_AssaultRifle`, which CE calls the M16A4.
 
-It starts the game once with a new map. All weapons take about two minutes, and one weapon takes about 40 seconds. For each weapon, it attaches and removes every part and compares the weapon's values with those before. It fires the weapon without parts and with a part in every slot, saves, loads, compares again, and fires once more.
+It starts the game once with a new map. All weapons take about two minutes, and one weapon takes about 40 seconds. For each weapon, it attaches and removes every part and compares the weapon's values with those before. It fires the weapon without parts and with a part in every slot, saves, loads, compares again, and fires once more. When a part changes the caliber or the magazine size, the rounds that no longer fit must return to the inventory.
 
 Some weapons have a second barrel, a second magazine or a launcher, built in or as a part. The test finds this from CE's component and also:
 
@@ -115,6 +115,7 @@ A weapon that needs other checks counts as "partly covered", and the output name
 - **One-use launchers and the flare gun** are not fired.
 - **A second barrel without a magazine of CE ammunition** is not checked.
 - **Components that the test does not know** are named.
+- **MW2's own weapons** start with parts that cannot all be removed, so only their magazines are changed.
 
 Neither command can judge the appearance or the position of the parts, the workbench window, or the sound. They also do not check the bipod's buttons, reload times, or how non-player characters use the weapons. Look at the picture sheets and try new weapons by hand as well.
 
