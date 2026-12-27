@@ -53,6 +53,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CompM72StackCompatibility.cs" />
     <Compile Include="MW2CE_BreakpointActions.cs" />
     <Compile Include="MW2PartsExtension_CEAmmoUser.cs" />
     <Compile Include="MW2PartsExtension_CEBipod.cs" />
