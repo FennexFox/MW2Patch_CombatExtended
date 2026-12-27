@@ -184,6 +184,15 @@ class CompareTest(unittest.TestCase):
                 self.assertIn(text, "\n".join(self.faults(**changes)))
 
 
+class NamesTest(unittest.TestCase):
+    def test_finds_every_weapon_that_the_package_patches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory, "Common/Patches")
+            folder.mkdir(parents=True)
+            (folder / "Two.xml").write_text('<xpath>Defs/ThingDef[defName="GunA" or defName="GunB"]/comps</xpath>', encoding="utf-8-sig")
+            self.assertEqual(weapon_tool.patched_by(Path(directory)), {"GunA", "GunB"})
+
+
 class JudgeTest(unittest.TestCase):
     def judge(self, *lines):
         passed = [f"ok\tGun\t{check}\t" for check in weapon_tool.TEST_CHECKS]

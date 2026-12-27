@@ -214,7 +214,7 @@ Measured on 2026-12-27 with RimWorld 1.7.5041, all three CE add-ons, VWE and the
 | `test`, 78 weapons and the pilot | 67 passed, 12 partly covered, 0 failed. Three runs of the final test gave the same result file. | 67 to 75 seconds |
 | `test`, one weapon | Passed | 33 seconds, almost all of it for starting the game |
 
-The full test is short enough, so it is not split by add-on. Neither command found a fault in the released mod.
+The full test is short enough, so it is not split by add-on. Neither command found a fault in the released mod. The later test of second barrels [found one](#fault-found-in-the-released-mod).
 
 ### What the game test does not cover
 
@@ -222,11 +222,11 @@ The full test is short enough, so it is not split by add-on. Neither command fou
 | --- | --- |
 | M72, AT4 | Firing, because they are used up |
 | Flare gun | Firing, and its charge component |
-| AKM-GL, M16A4-GL, AK-74 GL, Double Badger, LeMat, Savage 2400, TP-82, KSG, BAR | Values of the second barrel or magazine with parts, and saving while it is selected. Both barrels are fired. |
+| AKM-GL, M16A4-GL, AK-74 GL, Double Badger, LeMat, Savage 2400, TP-82, KSG, BAR | At first, the values of the second barrel or magazine with parts, and saving while it is selected. [Covered since](#second-barrels-magazines-and-launchers). |
 
 The parts of these 12 weapons are attached and removed like all others, and the weapons are saved and loaded. The LAS-40C passed: its beam leaves no projectile, so the test looks for damage on the target.
 
-Not covered on any weapon: appearance and position of the parts, the workbench window, sound, reload times, the bipod's buttons, switching barrels while parts change, and non-player characters. Only one part per slot is fired, and a launcher is preferred to a bipod.
+Not covered on any weapon: appearance and position of the parts, the workbench window, sound, reload times, the bipod's buttons, and non-player characters. Only one part per slot is fired, and a launcher is preferred to a bipod.
 
 ### Deliberate faults
 
@@ -280,3 +280,70 @@ Two more of the 22 runs failed because of a mistake in the temporary logging.
 | Code | 689 added lines: 192 in `weapon_tool.py`, 10 in `export_mod`, and 487 in `test_mod`, of which 458 are C#. Unit tests add 56 more. |
 
 This is more than the 300 to 500 lines that were estimated. Naming what is not covered, checking values beyond the few that the pilot's test read, and readable formatting took the most.
+
+## Second barrels, magazines and launchers
+
+Added on 2026-12-27, with the same versions and package. The test now covers weapons with CE's `CompUnderBarrel`. It finds them from that component, and finds launcher parts from this patch's part extension. No weapon is named in the code.
+
+### What is checked
+
+| Check | How |
+| --- | --- |
+| Ammunition of both sides | Each side gets another kind and count, and not CE's default kind. Every part is attached and removed with each side selected. |
+| Values of the second side | The verb, ammunition and fire-mode values must equal the definition. The KSG and BAR fire through the main barrel, so there the part's effects are added first. |
+| Fire modes | CE's list for the selected side must not change when CE builds it again from the current values |
+| Reloading and firing | Both sides, without parts, with a part in each slot, and after loading. The side that is not fired must keep its rounds. |
+| Saving and loading | The weapon is saved with the second side selected, and a copy with the first. Selection, ammunition, parts, fire mode and values are compared. |
+| Workbench | This patch's function for the opened window must return the rounds of both sides to the inventory and select the first side |
+| Launcher parts | All checks above with the launcher attached. Then it is removed at the workbench, and once more while it is selected. |
+
+### Loaded launcher rounds
+
+This rule was read from the code and confirmed in the game with the real workbench window and job. Nothing was invented for the test.
+
+- **Opening the workbench** unloads both sides into the inventory and selects the first side. So a launcher is normally removed empty.
+- **The pawn then works for 750 ticks**, and the player can still use the weapon. If the launcher is loaded again in that time and the first side is selected, the launcher is removed with its rounds. They still count in the rifle's mass and are there again when a launcher is attached. The test does not check this case, because no rule for it was found.
+
+### Results
+
+The full test ran 80 weapons: the 78 finished ones, the VWE pilot and the M16A4, which was given by name.
+
+| Weapons | Result |
+| --- | --- |
+| KSG, BAR, AK-74 GL, AKM-GL, M16A4-GL, Double Badger, LeMat, Savage 2400, TP-82 | Passed |
+| AKM, AK-12, M7, SIG MCX, M16A4, VWE battle rifle, with each launcher part | Everything passed except removing the launcher while it is selected |
+| M72, AT4, flare gun | Partly covered, as before |
+| The other 62 weapons | Passed, as before |
+
+Three runs of the final code took 114 to 117 seconds each and gave identical result files. The M16A4 is not in this fork's tables, so the test now accepts every weapon that the package changes, if it is named.
+
+### Fault found in the released mod
+
+**A rifle can lose its launcher and stay in launcher mode.** It affects all six rifles in this test that accept a launcher part: AKM, AK-12, M7, SIG MCX, M16A4 (`Gun_AssaultRifle`) and the VWE pilot.
+
+1. Remove the launcher at the workbench and accept.
+2. While the pawn works, press the button that switches to the launcher.
+3. When the work is done, the rifle has no launcher, but it still uses the launcher's magazine and ammunition.
+
+It was reproduced with the real window and job on the AKM and the M16A4. The AKM without a launcher then loaded a 40 mm grenade and fired it. The M16A4 did the same with shotgun shells. Burst fire is missing, and there is no button to switch back.
+
+Saving and loading repaired both rifles in the game: the first side was selected again and the magazine reloaded normally. Opening the workbench again did not.
+
+The cause is in `RefleshParts` in `MW2CE_BreakpointActions.cs`. It restores the settings of the weapon without a launcher, but leaves CE's `usingUnderBarrel` set. In a temporary build, calling CE's `SwithToB` before the launcher's settings are removed made the check pass on three rifles. The mod was not changed. Until it is, the test reports these rifles as failed.
+
+### Deliberate faults on the second side
+
+All were made in one temporary build, each on one weapon. The repository was not changed.
+
+| Fault | Weapon | Result |
+| --- | --- | --- |
+| Rounds of the selected second side lost on a part change | AK-74 GL | Found |
+| Rounds of the first side lost while the second is selected | Double Badger | Found |
+| Ammunition of both sides swapped | AKM-GL | Found |
+| Fire mode of the second side lost | BAR | Found |
+| Parts have no effect on the shared barrel | KSG | Found |
+| Second side fires with the first side's verb values | LeMat | Found |
+| Selection lost after loading | M16A4-GL | Found |
+| Rounds of the second side lost after loading | TP-82 | Found |
+| Settings of the launcher part not restored while loading | AKM | Found as an error of the game while loading, without the weapon's name |
+| Workbench does not unload the second side | Savage 2400 | Found |

@@ -119,6 +119,11 @@ def listed_weapons(setup, package):
     return listed
 
 
+def patched_by(package):
+    """Return every weapon that the package names, which includes those of the upstream patch."""
+    return {name for path in package.rglob("*.xml") for name in re.findall(r'defName="([^"]+)"', path.read_text(encoding="utf-8-sig"))}
+
+
 def compare(before, after, listed):
     """Return the faults that an export with this patch shows against one without it."""
     faults = []
@@ -197,8 +202,8 @@ def test(setup, package, tables, names, timeout):
     """Attach, remove and fire in the game, and report the faults and what was not covered."""
     package = unpack(package, tables)
     listed = listed_weapons(setup, package)
-    if unknown := [name for name in names if name not in listed]:
-        raise ValueError(f"no table entry for {', '.join(unknown)}")
+    if unknown := [name for name in names if name not in patched_by(package)]:
+        raise ValueError(f"the package does not patch {', '.join(unknown)}")
     names = names or list(listed)
     references = {"PatchReference": package / DLL, **{f"{name}Reference": find_dll(setup, setup.role(role), f"{name}.dll")
                   for role, name in (("mw2", "ModularWeapons2"), ("ce", "CombatExtended"))}}
