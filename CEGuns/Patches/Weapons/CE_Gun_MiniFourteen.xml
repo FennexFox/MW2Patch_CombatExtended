@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The stock takes a clamp-on grip or bipod, but not a launcher. -->
+  <Operation Class="PatchOperationSequence">
+    <operations>
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_MiniFourteen"]/graphicData/graphicClass</xpath>
+        <value>
+          <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
+        </value>
+      </li>
+      <li Class="PatchOperationConditional">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_MiniFourteen"]/graphicData/drawSize</xpath>
+        <match Class="PatchOperationReplace">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_MiniFourteen"]/graphicData/drawSize</xpath>
+          <value>
+            <drawSize>2.4</drawSize>
+          </value>
+        </match>
+        <nomatch Class="PatchOperationAdd">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_MiniFourteen"]/graphicData</xpath>
+          <value>
+            <drawSize>2.4</drawSize>
+          </value>
+        </nomatch>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_MiniFourteen"]/comps</xpath>
+        <value>
+          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+            <baseGraphicData>
+              <texPath>Things/Weapons/Mini14</texPath>
+              <graphicClass>Graphic_Single</graphicClass>
+            </baseGraphicData>
+            <partsMounts>
+              <li>
+                <mountDef>MountSight_Long</mountDef>
+                <offset>(0,0.085)</offset>
+                <scale>(0.75,0.75)</scale>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Upward</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountMuzzle_Assault</mountDef>
+                <offset>(0.455,0.035)</offset>
+                <scale>(0.75,0.75)</scale>
+                <layerOrder>1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountTacDevice_Side</mountDef>
+                <offset>(0.17,0.03)</offset>
+                <scale>(0.75,0.75)</scale>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Side</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>2</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountUnderbarrel_Mid</mountDef>
+                <offset>(0.16,-0.049)</offset>
+                <scale>(0.75,0.75)</scale>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Downward</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>-1</layerOrder>
+              </li>
+            </partsMounts>
+          </li>
+          <li Class="CombatExtended.CompProperties_BipodComp">
+            <catDef>MW2CE_noBipod</catDef>
+            <additionalrange>0</additionalrange>
+            <recoilMulton>1</recoilMulton>
+            <recoilMultoff>1</recoilMultoff>
+            <warmupMult>1</warmupMult>
+            <warmupPenalty>1</warmupPenalty>
+            <swayMult>1</swayMult>
+            <swayPenalty>1</swayPenalty>
+            <ticksToSetUp>0</ticksToSetUp>
+          </li>
+        </value>
+      </li>
+    </operations>
+  </Operation>
+</Patch>
