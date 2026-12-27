@@ -41,22 +41,49 @@ python tools/generate_weapons.py
 
 Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
-### Check the package
-
-After packaging, check the ZIP against the upstream archive and the installed mods. Point the five mod arguments to the directories containing each mod's `About` folder.
+To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains an example for Vanilla Weapons Expanded, which this fork does not support.
 
 ```powershell
-python tools/check_package.py artifacts/MW2_CE-1.7.zip --upstream MW2_CE.zip --core 'path/to/RimWorld/Data/Core' --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --armory 'path/to/CombatExtendedArmory'
+python tools/generate_weapons.py --table tools/pilots/vwe-battle-rifle.toml --output artifacts/pilot
+python tools/preview_mounts.py --patches artifacts/pilot --output artifacts/pilot-preview
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
+### Set the paths for the checks
+
+The package check and the preview read the installed mods. Copy `tools/local.example.toml` to `tools/local.toml` and set the paths to the game, the upstream archive and each mod's directory, which contains its `About` folder. Git ignores the copy. List the mods in load order. ModularWeapons 2 and CE are required, the three CE add-ons are optional, and you can add any other mod whose textures the preview needs.
+
+Command-line options replace single entries: `--mw2`, `--ce`, `--attachments`, `--guns` and `--armory` for the mods, and for the package check also `--upstream` and `--core`. With all of them, no settings file is needed. `--settings` reads another file.
+
+### Read a weapon's definition from the game
+
+Other mods can change a weapon with patches or code, so its XML file does not always show what the game uses. This command starts the game once, writes the named weapons to `artifacts/export.xml` and closes the game. It needs Windows, the .NET 10 SDK, and Harmony in the settings file.
+
+```powershell
+python tools/weapon_tool.py export VWE_Gun_BattleRifle CE_Gun_AKM
+```
+
+The export contains the XML after all patches, the XML after inheritance, the values after startup, and the definitions that inherit from each weapon. It covers the weapons without this patch. To check the patch itself, add `--with-patch` and the folder of an unpacked build.
+
+The command refuses to start while RimWorld is running. It uses its own save folder in `artifacts/game-runs`, so your saves and mod list stay as they are. It copies the small mod from `tools/export_mod` into the game's `Mods` folder and removes it afterwards. The release package never contains that mod. If the command is killed, delete the leftover `MW2CE_Temp_Export` folder by hand.
+
+Exports contain other mods' data, so do not commit them. After a change to `tools/game.py`, run `python tools/test_game.py`. It uses a stand-in for the game.
+
+### Check the package
+
+After packaging, check the ZIP against the upstream archive and the installed mods.
+
+```powershell
+python tools/check_package.py artifacts/MW2_CE-1.7.zip
+```
+
+The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. If an add-on is not listed, the script skips its combinations and says so. Run all eight before a release. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 
-With Python and Pillow installed, run the following command from the repository root with the same mod directories.
+With Python and Pillow installed, run the following command from the repository root. It reads the same settings and skips the weapons of add-ons that are not listed.
 
 ```powershell
-python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/CombatExtended' --attachments 'path/to/CombatExtendedAttachments' --guns 'path/to/CombatExtendedGuns' --armory 'path/to/CombatExtendedArmory' --output artifacts/mount-previews
+python tools/preview_mounts.py --output artifacts/mount-previews
 ```
 
 Each sheet shows the original sprite and one XML composite per compatible part, including sights reached through adapters. Inspect the sight base against the rail, the muzzle part against the barrel end, and the side device against the body. The script flags disconnected layers. A sight buried in the receiver can still pass that check.

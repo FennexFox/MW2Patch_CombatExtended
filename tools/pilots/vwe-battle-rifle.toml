@@ -1,0 +1,13 @@
+# Pilot for issue #6. Not part of the package: generate_weapons.py reads this table only when it is
+# given with --table, and package_mod.py never reads it. See docs/plan/issue_6/04-pilot-results.md.
+
+[[weapon]]
+def = "VWE_Gun_BattleRifle"
+name = "VWE_Gun_BattleRifle_Base"
+texture = "NewThings/BattleRifle"
+type = "long"
+note = "The rail below the handguard takes every underbarrel part."
+sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.03, 0.089] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.442, 0.02] }
+side = { at = [0.22, 0.015] }
+underbarrel = { mount = "MountUnderbarrel_Long", adapter = "Downward", at = [0.21, -0.043] }

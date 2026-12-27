@@ -1,0 +1,203 @@
+# Are the weapon tools useful?
+
+Evaluation of steps 1 to 3 of the [weapon tool plan](03-weapon-tool-plan.md) for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6). The questions and measures below were written on 2026-12-27, before any export code existed. The results were added after step 3. A later change to a question or measure must be listed under "Changes to the method".
+
+## Questions and measures
+
+### 1. Does the export give right answers that cheaper methods miss?
+
+Nine facts are looked up for six weapons, which makes 54 answers.
+
+| Weapon | Why it is in the list |
+| --- | --- |
+| `CE_Gun_AKM` | Finished, ordinary |
+| `CE_Gun_MTwoFourNine` | Finished, has a `Bipod_` tag |
+| `CE_Gun_KSG` | Finished, has a second magazine |
+| `VWE_Gun_BattleRifle` | VWE, converted by CE, the pilot weapon |
+| `VWE_Gun_BattleRifle_Unique` | VWE, inherits from the pilot weapon |
+| `VWE_Gun_HMG` | VWE, chosen by name only |
+
+The mods are Core, Odyssey, MW2, CE, CE Attachments, CE Guns and VWE, without this patch. Each answer describes the weapon in the running game.
+
+| Fact | A complete answer |
+| --- | --- |
+| Texture | `texPath` and graphic class |
+| Size | `drawSize` |
+| Angle | `equippedAngleOffset` |
+| Verbs | For each firing verb: class, default projectile, burst count |
+| Components | The class of every component |
+| Tags | Every weapon tag |
+| Ammunition | Ammunition set and magazine size, for each magazine |
+| MW2 support | Whether another mod gives the weapon an MW2 component |
+| Inheriting variants | Every definition that inherits from the weapon |
+
+**Method.**
+
+1. Answer all 54 by searching and reading the mods' XML files. Running the game, reading an export and decompiling code are not allowed. Save the answers with start and end times, and do not change them afterwards.
+2. Answer the same facts from the export. Record the time to use it separately from the time to write it.
+3. Where the two differ, find out from the XML or the code which one is right. For at least two weapons, also compare values with a source other than the export.
+
+**Scores.** Right, incomplete (something is missing), wrong, or not found. For each answer that is not right, record the cause. Answers that were already known from the plan or from step 1 are marked, because they make the search look better than it is.
+
+**Useful if** the export corrects at least one answer that would change the generated patch or a slot, and its own answers are right. If the search gets everything right in a similar time, the export is not worth its cost for single weapons.
+
+### 2. What did it cost?
+
+- Seconds per game run, from start to exit
+- Number of game runs, and how many failed, including runs during development
+- Lines of code to maintain, by file
+- Setup steps for a contributor beyond those for a normal build
+
+### 3. Where did the pilot's time go?
+
+Start and end times for each activity in step 3: investigation, slot choice, placement, XML, checks, game runs and corrections. Waiting for the game or a script is recorded apart from work. State what the export saved or cost in each activity.
+
+### 4. What would the later steps save?
+
+For `inspect`, `build`, `draft` and the game tests: the measured time that each could remove, the errors that it could have caught, and the evidence that is still missing.
+
+**Limits known in advance.** One weapon is a small sample. All times are those of an AI and not of a person. The same session wrote the tool, answers the questions and scores them.
+
+## Known before the search
+
+The plan and step 1 already told the session these facts:
+
+- CE adds a bipod component at startup to weapons with a `Bipod_` tag, and the M249 has such a tag.
+- `VWE_Gun_BattleRifle` has one firing verb and a 20-round magazine. CE converts it with its own patch type, and it has an inheriting unique variant without its own `drawSize`.
+- The battle rifle's texture is `NewThings/BattleRifle`.
+- The KSG has two magazines that feed the same barrel.
+- The finished weapons' textures and sizes are in `tools/weapons.toml`. The search must take them from the mods instead.
+
+## Changes to the method
+
+The questions, facts, scores and criterion are unchanged. Two things differ from the text above:
+
+- **Two more mods were loaded:** Harmony and Vanilla Expanded Framework (VEF). MW2, CE and VWE need them, and the list had missed them. The search did not look into VEF, which cost it one answer.
+- **Activity times were reassigned.** The marks were set when a command started, so the work of preparing a command was booked on the activity before it. The table for question 3 corrects this, and two activities could not be separated.
+
+Weaknesses of the comparison:
+
+- The time to read the export was not measured. Only the game run was.
+- The session that searched had just read the plan, which already contained several answers. Without it, the search would probably also have missed the bipod component of the M249 and the HMG.
+
+## Results
+
+Measured on 2026-12-27 with RimWorld 1.7.5041 on one computer.
+
+**Summary:** the export is useful for checking a finished patch, and for reading many weapons at once. For researching one weapon, a text search was good enough. Placing the slots took little time. Preparing the game test took the most.
+
+### 1. Right answers that a search misses
+
+| | Right | Incomplete | Wrong | Time |
+| --- | --- | --- | --- | --- |
+| Search | 50 | 1 | 3 | 74 seconds |
+| Export | 54 | 0 | 0 | 29 seconds with the build, plus reading time (not measured) |
+
+- **Wrong: the tags of the three VWE weapons.** The search assumed that CE's conversion replaces a weapon's tags. It adds to them. CE's code confirms this. The search answers had been marked as unsure.
+- **Incomplete: the components of the unique rifle.** VEF adds one by code.
+- **None of the four would change a generated patch or a slot**, so the criterion set in advance is **not met** for these six weapons.
+
+The export itself was checked against other sources. The 77 weapons in the tables agree on texture, size and angle. Nine values each for the AKM, M249 and KSG agree with a direct reading of the XML.
+
+### 2. Cost
+
+| Item | Result |
+| --- | --- |
+| Export runs | 21 to 26 seconds in the game. 6 weapons took 26 seconds, 80 weapons took 22. A run without a window took 15, but gave 878 startup errors and is not used. |
+| Game test runs | 36 and 37 seconds |
+| Number of runs | 5 in step 2 and 4 in step 3 |
+| Failed runs | None crashed or timed out. One was started with an unknown weapon name on purpose. One game test reported 22 false failures because the test compared weights with and without ammunition. |
+| Failed builds | 1, during development |
+| Code | `game.py` 148 lines, `weapon_tool.py` 97, `export_mod` 232, `test_game.py` 153, `mods.py` 132 |
+| Setup for a contributor | Copy one settings file, and list Harmony, the expansions and the mods that each mod needs. Exports work on Windows only. |
+
+### 3. Where the pilot's time went
+
+The pilot took 299 seconds from the first command to the last check, 160 of work and 139 of waiting. The preparation of the first command was not recorded.
+
+| Activity | Work (s) | Waiting (s) |
+| --- | --- | --- |
+| Reading the export and choosing the slots | 1, incomplete | |
+| Choosing positions, including a comparison with seven finished rifles | 16 | |
+| Options for a separate table in the generator and preview, and the XML | 18 | |
+| First look at the picture sheet and the first export | 8 | 26 |
+| Close review of every slot, together with the variant correction | 45 | 25 |
+| Writing and correcting the game test | 59 | 78 |
+| Final checks | 12 | 10 |
+
+The numbers are rounded, so the work column adds up to 159.
+
+- **Positions were quick.** The offsets of similar rifles from their outline gave all four positions, and the review changed none.
+- **The game test was the largest activity**, although it reused ideas from earlier tests.
+- **The export saved no measurable research time.** It supplied the `Name` that the variant correction needs, which a search also finds. Two of its runs, 51 seconds of waiting, proved the size error and its correction.
+
+### 4. What the later steps would save
+
+| Step | Judgement | Evidence |
+| --- | --- | --- |
+| `inspect` | Not worth its own command | A 25-line throwaway script answered all 54 facts from an export. |
+| `check` from an export | Worth building, small | The size error of the variant does not show in the picture sheet or in the package check. The export showed it at once. The plan had already predicted it from reading the XML, so the export confirmed it rather than found it. |
+| `build` | Not worth it | `generate_weapons.py --table` and `--output` already do what the pilot needed, in about 1 second. |
+| `draft` | Not worth it | It could remove at most 16 of 160 seconds, and every slot still needs a review. |
+| Game tests | Worth building, small | 59 of 160 seconds, plus one false alarm that a tested version would avoid |
+
+**Missing evidence:** one easy weapon with a free rail says little about hard pictures, where drafts might help more. How often a wrong patch gets past the existing checks is unknown. No person did the same work, and an AI's time is not a person's time.
+
+### The parts separately
+
+| Part | Judgement |
+| --- | --- |
+| Export for one weapon | Not needed for research. It did not meet the criterion. |
+| Export for many weapons | Useful. 80 weapons took no longer than 6. A search at the measured pace would take about 16 minutes, but that is an extrapolation. The comparison with the tables found no error, so no benefit is proven yet beyond the confirmation. |
+| Export as proof of a finished patch | Useful. It confirmed the wrong size of the variant, its correction, and that the variant received no MW2 component. |
+| Settings file | Useful. One short command replaces seven paths. No time was measured. |
+| Variant correction | Needed for every weapon that others inherit from. It works without the export if someone enters the `Name`. |
+
+## The pilot weapon
+
+`tools/pilots/vwe-battle-rifle.toml` holds the slots. The package does not contain them: `generate_weapons.py` reads the file only with `--table`, and `package_mod.py` ships only the content folders. The package contents are identical to those before step 3.
+
+| Slot | Mount | Position | Unsure about |
+| --- | --- | --- | --- |
+| Sight | `MountSight_Long` | (-0.03, 0.089) | The drawn front sight is raised and stands in front of a scope. |
+| Muzzle | `MountMuzzle_Assault` | (0.442, 0.02) | The drawn muzzle is thicker than the muzzle brake, and the bayonet covers part of it. |
+| Side | Side device | (0.22, 0.015) | It covers the vents of the handguard. A little higher or further back is equally possible. |
+| Underbarrel | `MountUnderbarrel_Long` | (0.21, -0.043) | Nothing |
+
+All 22 parts were drawn without loose layers. A person has not reviewed the positions yet.
+
+### Checked in the game
+
+A throwaway test mod ran 31 checks with all three CE add-ons and VWE, and all passed after the correction of the test:
+
+- Each of the 22 parts was attached and removed. The weapon's values returned to those before.
+- The rifle fired without parts, and with a part in each of the four slots. The grenade launcher fired as well.
+- After saving and loading, the parts, values and ammunition were the same, and the rifle fired.
+- The unique variant had its original size and fired.
+- There were no errors in the log.
+
+Not checked: fitting parts by hand in the workbench window, the bipod and shotgun in use, the appearance on a pawn, and a game without VWE.
+
+### Inheriting variants
+
+| Definition | Size without the correction | Size with it | MW2 component |
+| --- | --- | --- | --- |
+| `VWE_Gun_BattleRifle` | 2 | 2 | Yes |
+| `VWE_Gun_BattleRifle_Unique` | **2** | **1** | No |
+
+The new field `name` holds the `Name` of the weapon's definition. The patch then sets the original size on every definition that inherits from it and does not set its own. Five invented variants confirmed this in a run with the correction: one with its own picture, one with its own size, one without any changes, one that inherits from another variant, and one that rejects the inherited picture entry. The existing generated files did not change.
+
+**Open problem:** all 23 unique weapons in VWE replace the component list, so they receive no slots. A variant that keeps the list would receive the slots of the normal weapon. If it also has its own picture, the slots do not match it, and MW2's graphic class is missing. The invented variants show this combination. No installed weapon with slots has such a variant. **Proposal:** `check` should reject a weapon with such a variant and name it, instead of correcting it.
+
+## Recommendation for decision point 1: shrink
+
+| Step | Decision | Reason |
+| --- | --- | --- |
+| 4 | Keep, reduced to `check`: compare an export of the finished patch with one without it. Report wrong sizes, a second MW2 or bipod component, variants that receive slots, and startup errors. No `inspect` command. | The size error passes every other check, and only a careful reader of the XML would notice it |
+| 5, `build` | Drop | The generator options are enough |
+| 6, `draft` | Drop | Positions took 10% of the work, and none needed a correction |
+| 7 | Keep, reduced to the pilot's test for any weapon: attach and remove each part, fire, save and load | Largest share of the work, 37% |
+| 8 | Reduce to one weapon with a secondary function. Drop the comparison of manual work and tool. | Without `draft`, there is nothing to compare |
+| 9, AI skill | Drop | Few commands remain, and the README describes them |
+
+This follows the rules that the plan set for this point: skip step 6 if placing was a small part, and step 5 if the XML was quick as well. The plan keeps steps 4 and 7 only if more weapons are planned. **If no more weapons are planned, stop here.** The settings file, the export and the variant correction work without the rest.

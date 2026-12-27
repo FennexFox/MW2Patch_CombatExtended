@@ -368,6 +368,9 @@ FodyWeavers.xsd
 # Local paths to the game and mod DLLs
 /Directory.Build.props
 
+# Local paths to the game and mods, read by the Python tools
+/tools/local.toml
+
 # Settings and output of each contributor's own tools
 /.claude/
 /.codex/

@@ -1,0 +1,26 @@
+# Copy this file to tools/local.toml and set the paths for your computer. Git ignores the copy.
+# Relative paths start at the repository root. A path given on the command line replaces the one here.
+
+# RimWorld directory. The package check reads the Core definitions from it, and exports start the game.
+game = "C:/Games/RimWorld"
+
+# Original MW2_CE.zip from the Alpha0.3.3 release.
+upstream = "MW2_CE.zip"
+
+# Official expansions to load, by their folder name in Data. Mods can add weapons for them.
+expansions = []
+
+# Directory that the entries in mods start from. An entry may also be a full path.
+mod_root = "C:/Games/Steam/steamapps/workshop/content/294100"
+
+# Mods in load order, without this patch. ModularWeapons 2 and Combat Extended are required, and
+# exports also need Harmony. Leave out the CE add-ons that you do not have, and add any other mod
+# whose weapons you want to work on, together with the mods that it needs.
+mods = [
+  "2009463077", # Harmony
+  "3497834944", # ModularWeapons 2
+  "2890901044", # Combat Extended
+  "3565026147", # CE Attachments
+  "3565025938", # CE Guns
+  "2911110083", # CE Armory
+]

@@ -5,6 +5,8 @@
 # folder     Package folder that receives the patch.
 # file       Patch file name. Defaults to the defName.
 # texture    The weapon's own texPath.
+# name       The Name attribute of the weapon's definition, if other definitions inherit from it. The
+#            patch then keeps their size. The export of tools/weapon_tool.py lists them as variants.
 # draw_size  The weapon's own drawSize, if its definition sets one. The patch doubles it.
 # type       "long" draws parts at 0.75. "handgun" draws them at 1.
 # scale      Optional override of the scale that the type implies.

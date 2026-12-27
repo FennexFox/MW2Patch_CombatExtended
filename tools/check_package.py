@@ -15,6 +15,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+from mods import ADDONS, ROLES, TITLES, add_arguments, content_dirs, load, package_id
 from package_mod import DLL, FOLDERS, ROOT, UPSTREAM_SHA256
 
 
@@ -46,22 +47,11 @@ SHARED_BARRELS = {"CE_Gun_KSG"}
 SHARED_BARREL = "MW2Patch_CombatExtended.SharedBarrelExtension"
 
 
-def package_id(mod):
-    return ET.parse(mod / "About/About.xml").findtext("packageId").strip().lower()
-
-
 def load_folders(root):
     """Return (folder, required package IDs) pairs for RimWorld 1.7."""
     return [((node.text or "").strip().strip("/"),
              {name.strip().lower() for name in node.get("IfModActive", "").split(",") if name.strip()})
             for node in root.find("v1.7")]
-
-
-def content_dirs(mod):
-    path = next((p for p in mod.iterdir() if p.name.lower() == "loadfolders.xml"), None)
-    if path is None:
-        return [mod]
-    return [mod / folder for folder, needs in load_folders(ET.parse(path).getroot()) if not needs]
 
 
 def read_defs(mod):
@@ -416,20 +406,25 @@ def check_archive(archive, assembly, upstream):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("package", type=Path, help="ZIP written by package_mod.py")
-    parser.add_argument("--upstream", type=Path, required=True, help="Original MW2_CE.zip from Alpha0.3.3")
+    parser.add_argument("--upstream", type=Path, help="Original MW2_CE.zip from Alpha0.3.3")
     parser.add_argument("--assembly", type=Path, help="Built integration DLL",
                         default=ROOT / "MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll")
-    parser.add_argument("--core", type=Path, required=True, help="RimWorld Data/Core directory")
-    parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
-    parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
-    parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
-    parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
-    parser.add_argument("--armory", type=Path, required=True, help="CE Armory mod directory")
+    parser.add_argument("--core", type=Path, help="RimWorld Data/Core directory")
+    add_arguments(parser)
     args = parser.parse_args()
+    setup = load(parser, args)
+    args.upstream = args.upstream or setup.upstream
+    args.core = args.core or (setup.game and setup.game / "Data/Core")
+    if args.upstream is None:
+        parser.error("The upstream archive is needed. Use --upstream or set upstream in the settings file.")
+    if args.core is None:
+        parser.error("The Core definitions are needed. Use --core or set game in the settings file.")
     if hashlib.sha256(args.upstream.read_bytes()).hexdigest() != UPSTREAM_SHA256:
         parser.error("Expected the original Alpha0.3.3 release archive.")
-    addons = [args.attachments, args.guns, args.armory]
-    ids = {mod: package_id(mod) for mod in (args.mw2, args.ce, *addons)}
+    mw2, ce = setup.role("mw2"), setup.role("ce")
+    addons = [setup.role(role) for role in ADDONS if setup.role(role)]
+    missing = [TITLES[role] for role in ADDONS if not setup.role(role)]
+    ids = {mod: package_id(mod) for mod in (mw2, ce, *addons)}
     defs = {mod: list(read_defs(mod)) for mod in ids}
     core = [node for node in read_defs(args.core) if node.findtext("defName") in CORE_DEFS]
     problems = []
@@ -437,7 +432,7 @@ def main():
         with ZipFile(args.upstream) as upstream:
             problems += check_archive(archive, args.assembly, upstream)
             shared = ET.Element("Defs")
-            shared.extend(deepcopy(node) for node in defs[args.mw2] if node.tag == PART)
+            shared.extend(deepcopy(node) for node in defs[mw2] if node.tag == PART)
             problems += check_part_patches(shared, archive, upstream)
             print(f"{len(recoil_factors(shared, 'Recoil'))} parts change recoil")
         names = set(archive.namelist())
@@ -445,18 +440,18 @@ def main():
         upstream_patches = [ET.fromstring(archive.read(name)) for name in sorted(names)
                             if name.startswith("Common/Patches/") and name.endswith(".xml")]
         load_after = {node.text.strip().lower() for node in ET.fromstring(archive.read("About/About.xml")).findall("loadAfter/li")}
-        problems += [f"About.xml does not load after {i}" for i in ids.values() if i not in load_after]
+        problems += [f"About.xml does not load after {i}" for i in ROLES.values() if i not in load_after]
         for folder, needs in folders:
             if not any(name.startswith(folder + "/") for name in names):
                 problems.append(f"loadFolders.xml names missing folder {folder}")
-            problems += [f"loadFolders.xml names unknown mod {i}" for i in needs - set(ids.values())]
+            problems += [f"loadFolders.xml names unknown mod {i}" for i in needs - set(ROLES.values())]
         listed = [folder for folder, _ in folders]
         problems += [f"loadFolders.xml lists {folder} twice" for folder in sorted(set(listed)) if listed.count(folder) > 1]
         problems += [f"loadFolders.xml never loads {folder}"
                      for folder in sorted({name.split("/")[0] for name in names if "/" in name} - {"About", *listed})]
         for count in range(len(addons) + 1):
             for chosen in combinations(addons, count):
-                mods = [args.mw2, args.ce, *chosen]
+                mods = [mw2, ce, *chosen]
                 active = {ids[mod] for mod in mods}
                 label = "CE" + "".join(" + " + ids[mod].rsplit(".", 1)[-1] for mod in chosen)
                 loaded = [folder for folder, needs in folders if not needs or needs & active]
@@ -466,7 +461,7 @@ def main():
                          and (name.startswith(CORE_PATCHES) or not name.startswith("Common/"))]
                 patches = [name for name in files if "/Patches/Weapons/" in name]
                 part_patches = [name for name in files if "/Patches/Parts/" in name]
-                part_native = [node for node in defs[args.mw2] if node.tag in (MOUNT, PART)]
+                part_native = [node for node in defs[mw2] if node.tag in (MOUNT, PART)]
                 part_defs = ET.Element("Defs")
                 part_defs.extend(deepcopy(node) for node in part_native)
                 texture_dirs = [folder / "Textures" for mod in mods for folder in content_dirs(mod)]
@@ -548,6 +543,10 @@ def main():
         print("Problem: " + problem)
     if problems:
         sys.exit(1)
+    if missing:
+        print(f"The checks that could run passed. Not checked without {', '.join(missing)}: "
+              f"{2 ** len(ADDONS) - 2 ** len(addons)} of {2 ** len(ADDONS)} add-on combinations.")
+        return
     print("All static checks passed.")
 
 

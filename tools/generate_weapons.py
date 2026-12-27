@@ -3,6 +3,7 @@
 import argparse
 import sys
 import tomllib
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from package_mod import ROOT, WEAPON_FOLDERS
@@ -33,7 +34,7 @@ BIPOD_COMP = """<li Class="CombatExtended.CompProperties_BipodComp">
 UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD_COMP,
                      "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
                      "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
-WEAPON_KEYS = {"def", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
+WEAPON_KEYS = {"def", "name", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
                "underbarrel", "stock", "rotation", "single_item", "shared_barrel"}
 SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
              "underbarrel": {"mount", "adapter", "at"}, "stock": {"mount", "at"}}
@@ -114,6 +115,20 @@ def patch_xml(weapon, table):
         </value>
       </li>
 """ if single else ""
+    # A definition that inherits from the weapon would also inherit the doubled size. One that sets its own
+    # size or takes over the whole graphicData entry needs no correction.
+    variants = f"""/Defs/ThingDef[@ParentName="{weapon['name']}"]/graphicData[not(drawSize) and not(@Inherit="False")]""" \
+        if "name" in weapon else None
+    variant_size = f"""
+      <li Class="PatchOperationConditional">
+        <xpath>{variants}</xpath>
+        <match Class="PatchOperationAdd">
+          <xpath>{variants}</xpath>
+          <value>
+            <drawSize>{number(weapon.get("draw_size", 1))}</drawSize>
+          </value>
+        </match>
+      </li>""" if variants else ""
     shared_barrel = f"""
       <li Class="PatchOperationAddModExtension">
         <xpath>{target}</xpath>
@@ -146,7 +161,7 @@ def patch_xml(weapon, table):
             <drawSize>{draw_size}</drawSize>
           </value>
         </nomatch>
-      </li>
+      </li>{variant_size}
       <li Class="PatchOperationAdd">
         <xpath>{target}/comps</xpath>
         <value>
@@ -167,10 +182,31 @@ def patch_xml(weapon, table):
 """
 
 
+def write_table(source, output):
+    """Write the patches of one table that is not part of the package."""
+    output.mkdir(parents=True, exist_ok=True)
+    for weapon in tomllib.loads(source.read_text(encoding="utf-8"))["weapon"]:
+        try:
+            if "folder" in weapon:
+                raise ValueError("folder is only for weapons in the package")
+            path = output / (weapon.get("file", weapon["def"]) + ".xml")
+            path.write_text(patch_xml(weapon, source.name), encoding="utf-8")
+        except (KeyError, TypeError, ValueError) as error:
+            sys.exit(f"{source}: {weapon.get('def', 'weapon without def')}: {type(error).__name__}: {error}")
+        print(f"Wrote {path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Report outdated patches without writing them")
+    parser.add_argument("--table", type=Path, help="Read only this table, for weapons outside the package")
+    parser.add_argument("--output", type=Path, help="Folder for the patches of --table")
     args = parser.parse_args()
+    if (args.table is None) != (args.output is None) or (args.table and args.check):
+        parser.error("Use --table together with --output and without --check.")
+    if args.table:
+        write_table(args.table, args.output)
+        return
     patches, defined = {}, {}
     for source in [ROOT / "tools/weapons.toml", *sorted((ROOT / "tools/weapons").glob("*.toml"))]:
         table = source.relative_to(ROOT).as_posix()

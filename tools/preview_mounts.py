@@ -7,7 +7,8 @@ from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from check_package import MOUNT, PART, apply
+from check_package import MOUNT, PART, apply, load_folders
+from mods import add_arguments, content_dirs, load
 from package_mod import FOLDERS, ROOT, WEAPON_FOLDERS
 
 
@@ -130,18 +131,19 @@ def draw_sheet(component, options, texture_dirs, textures):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mw2", type=Path, required=True, help="ModularWeapons 2 mod directory")
-    parser.add_argument("--ce", type=Path, required=True, help="Combat Extended mod directory")
-    parser.add_argument("--attachments", type=Path, required=True, help="CE Attachments mod directory")
-    parser.add_argument("--guns", type=Path, required=True, help="CE Guns mod directory")
-    parser.add_argument("--armory", type=Path, required=True, help="CE Armory mod directory")
+    add_arguments(parser)
     parser.add_argument("--patch-root", type=Path, default=ROOT)
+    parser.add_argument("--patches", type=Path, help="Draw only the patches in this folder, for weapons outside the package")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    common = args.mw2 / "Common"
+    setup = load(parser, args)
+    active = setup.active
+    loaded = [folder for folder, needs in load_folders(ET.parse(ROOT / "packaging/loadFolders.xml").getroot())
+              if not needs or needs & active]
+    common = setup.role("mw2") / "Common"
     defs = ET.Element("Defs")
     # Common holds the upstream patches, which are not in this repository.
-    addon_folders = [args.patch_root / folder for folder in FOLDERS if folder != "Common"]
+    addon_folders = [args.patch_root / folder for folder in FOLDERS if folder != "Common" and folder in loaded]
     for folder in (common / "Defs" / "CommonParts", *(folder / "Defs" for folder in addon_folders)):
         for filename in sorted(folder.rglob("*.xml")):
             defs.extend(node for node in ET.parse(filename).getroot() if node.tag in (MOUNT, PART))
@@ -164,11 +166,18 @@ def main():
         if parent is not None:
             parts.append((node, parent.findtext("attachedTo")))
     textures = {}
-    texture_dirs = [p / "Textures" for p in (common, args.ce, args.attachments, args.guns, args.armory,
-                                             *addon_folders)]
+    # The game takes a texture from the last mod in the load order that has it, and this patch loads last.
+    texture_dirs = [p / "Textures" for p in reversed([
+        *(folder for mod in setup.mods.values() for folder in content_dirs(mod, active)), *addon_folders])]
     args.output.mkdir(parents=True, exist_ok=True)
-    for folder in WEAPON_FOLDERS:
-        for filename in sorted((args.patch_root / folder).glob("*.xml")):
+    folders = []
+    for folder in () if args.patches else WEAPON_FOLDERS:
+        if folder.split("/")[0] in loaded:
+            folders.append(args.patch_root / folder)
+        else:
+            print(f"Skipped {folder}: the mod that it patches is not listed.")
+    for folder in [args.patches] if args.patches else folders:
+        for filename in sorted(folder.glob("*.xml")):
             component = ET.parse(filename).find(".//li[@Class='ModularWeapons2.CompProperties_ModularWeapon']")
             options = list(variants(component, mounts, parts))
             sheet, detached = draw_sheet(component, options, texture_dirs, textures)
