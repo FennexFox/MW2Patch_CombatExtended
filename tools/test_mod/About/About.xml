@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MW2 CE weapon test</name>
+  <author>MW2Patch_CombatExtended</author>
+  <packageId>mw2ce.tools.test</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Development tool. Tests weapons in a new game, writes the results to the save folder and closes the game. tools/weapon_tool.py installs and removes it.</description>
+</ModMetaData>

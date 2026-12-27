@@ -62,11 +62,51 @@ Other mods can change a weapon with patches or code, so its XML file does not al
 python tools/weapon_tool.py export VWE_Gun_BattleRifle CE_Gun_AKM
 ```
 
-The export contains the XML after all patches, the XML after inheritance, the values after startup, and the definitions that inherit from each weapon. It covers the weapons without this patch. To check the patch itself, add `--with-patch` and the folder of an unpacked build.
+The export contains the XML after all patches, the XML after inheritance, the values after startup, and the definitions that inherit from each weapon. It covers the weapons without this patch. To see them with it, add `--with-patch` and the folder of an unpacked build.
 
-The command refuses to start while RimWorld is running. It uses its own save folder in `artifacts/game-runs`, so your saves and mod list stay as they are. It copies the small mod from `tools/export_mod` into the game's `Mods` folder and removes it afterwards. The release package never contains that mod. If the command is killed, delete the leftover `MW2CE_Temp_Export` folder by hand.
+The command refuses to start while RimWorld is running. It uses its own save folder in `artifacts/game-runs`, so your saves and mod list stay as they are. It copies the small mod from `tools/export_mod` into the game's `Mods` folder and removes it afterwards. The release package never contains that mod or the one from `tools/test_mod`. If the command is killed, delete the leftover folders whose names start with `MW2CE_Temp_` by hand.
 
-Exports contain other mods' data, so do not commit them. After a change to `tools/game.py`, run `python tools/test_game.py`. It uses a stand-in for the game.
+Exports contain other mods' data, so do not commit them. After a change to `tools/game.py` or `tools/weapon_tool.py`, run `python tools/test_game.py`. It uses a stand-in for the game and invented weapons.
+
+### Check the weapons in the game
+
+This command checks what a finished build does to the weapons in the running game. Run it after you add or change weapons, after an update of the game or a mod, and before a release.
+
+```powershell
+python tools/weapon_tool.py check --package artifacts/MW2_CE-1.7.zip
+```
+
+It starts the game twice, without and with this patch, and takes about a minute. It reports:
+
+- a weapon that did not receive the slots in its table
+- a wrong size, on a weapon or on a definition that inherits from it
+- a component that the patch duplicates or removes, such as a second bipod
+- a definition that receives slots only because it inherits from a weapon, with the reason
+- errors at startup that appear only with the patch
+
+It covers every weapon in the tables whose mod is in the settings file, and prints the folders that it leaves out. To include a weapon that is not part of the package, add its table, for example `--table tools/pilots/vwe-battle-rifle.toml`.
+
+The second command uses the weapons. Without names, it tests every weapon in the tables.
+
+```powershell
+python tools/weapon_tool.py test --package artifacts/MW2_CE-1.7.zip
+```
+
+```powershell
+python tools/weapon_tool.py test CE_Gun_AKM CE_Gun_SVD --package artifacts/MW2_CE-1.7.zip
+```
+
+It starts the game once with a new map. All weapons take a little over a minute, and one weapon takes about 40 seconds. For each weapon, it attaches and removes every part and compares the weapon's values with those before. It fires the weapon without parts and with a part in every slot, saves, loads, compares again, and fires once more.
+
+A weapon that needs other checks counts as "partly covered", and the output names what is missing:
+
+- **One-use launchers and the flare gun** are not fired.
+- **A built-in second barrel or magazine** is fired, but its values with parts are not checked, and neither is saving while it is selected.
+- **Components that the test does not know** are named.
+
+Neither command can judge the appearance or the position of the parts, the workbench window, or the sound. They also do not check switching between barrels while parts change, the bipod's buttons, reload times, or how non-player characters use the weapons. Look at the picture sheets and try new weapons by hand as well.
+
+Both commands follow the rules for safe runs that are described above for `export`. If a run fails, its log is in the newest folder in `artifacts/game-runs`.
 
 ### Check the package
 

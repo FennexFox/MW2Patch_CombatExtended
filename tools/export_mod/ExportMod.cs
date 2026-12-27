@@ -119,6 +119,8 @@ public class ExportMod : Mod
         }
         writer.WriteEndElement();
         writer.WriteStartElement("errors");
+        if (Log.Messages.Count() >= 1000)
+            throw new InvalidOperationException("The game's log is full, so the first messages are lost.");
         foreach (LogMessage message in Log.Messages.Where(m => m.type == LogMessageType.Error))
             writer.WriteElementString("li", message.text);
         writer.WriteEndElement();
@@ -150,9 +152,14 @@ public class ExportMod : Mod
             writer.WriteAttributeString("name", node.Attributes["Name"]?.Value);
             writer.WriteAttributeString("abstract", node.Attributes["Abstract"]?.Value);
             writer.WriteAttributeString("parent", parent["defName"]?.InnerText.Trim() ?? parent.Attributes["Name"]?.Value);
-            GraphicData graphic = name == null ? null : DefDatabase<ThingDef>.GetNamedSilentFail(name)?.graphicData;
-            if (graphic != null)
-                writer.WriteAttributeString("drawSize", Text(graphic.drawSize));
+            // What the variant's own XML does with the component list of its parent.
+            writer.WriteAttributeString("ownComps", node["comps"] == null ? "none"
+                : node["comps"].GetAttribute("Inherit").ToLowerInvariant() == "false" ? "replaces" : "adds");
+            ThingDef variant = name == null ? null : DefDatabase<ThingDef>.GetNamedSilentFail(name);
+            if (variant?.graphicData != null)
+                writer.WriteAttributeString("drawSize", Text(variant.graphicData.drawSize));
+            if (variant?.comps != null)
+                writer.WriteAttributeString("comps", string.Join(" ", variant.comps.Select(comp => comp.compClass?.FullName)));
             writer.WriteEndElement();
         }
         writer.WriteEndElement();
