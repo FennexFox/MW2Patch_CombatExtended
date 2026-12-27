@@ -51,11 +51,31 @@ namespace MW2Patch_CombatExtended {
             var compFireModes = thing.TryGetComp<CompFireModes>();
             var compBipod = thing.TryGetComp<BipodComp>();
             var compUnderBarrel = thing.TryGetComp<CompUnderBarrel>();
-            var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
 
             // MW2 has rebuilt the weapon's verbs, even when only an optic changed.
             if (compFireModes != null) {
                 CachedFireModeVerb(compFireModes) = null;
+            }
+
+            var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
+            var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
+            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
+                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
+            var secondaryAmmoProps = desiredUnderBarrelProps?.propsUnderBarrel;
+            // The selected launcher was removed or replaced. Switch back while CE still has its settings.
+            // A built-in second barrel keeps its ammo settings and stays selected.
+            if (compUnderBarrel?.usingUnderBarrel == true
+                && compUnderBarrel.Props?.propsUnderBarrel != null
+                && !ReferenceEquals(compUnderBarrel.Props.propsUnderBarrel, secondaryAmmoProps)) {
+                compUnderBarrel._defVerbProps = null;
+                compUnderBarrel._compPropsFireModes = comp.GetCompProps_FireModes();
+                compUnderBarrel.SwithToB();
+            }
+            var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
+            // An empty launcher must not pass its ammo type on to one of another caliber.
+            if (!usingSecondary && secondaryAmmoProps != null && compUnderBarrel?.UnderBarrelMagCount == 0
+                && !AmmoSetContains(secondaryAmmoProps, compUnderBarrel.UnderBarrelLoadedAmmo)) {
+                compUnderBarrel.UnderBarrelLoadedAmmo = null;
             }
 
             var baseAmmoProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_AmmoUser) as CompProperties_AmmoUser;
@@ -146,10 +166,6 @@ namespace MW2Patch_CombatExtended {
                 }
             }
 
-            var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
-            var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
-            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
-                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
             var shouldRefreshUnderBarrel = compUnderBarrel != null
                 && (underBarrelExtension != null
                     || !ReferenceEquals(desiredUnderBarrelProps, baseUnderBarrelProps)
