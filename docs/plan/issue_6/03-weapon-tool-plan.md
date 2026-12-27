@@ -9,17 +9,18 @@ Plan for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/
 | MW2, CE | ModularWeapons 2 and Combat Extended, the two mods this patch connects |
 | Slot, mount | A place on a weapon that accepts parts at the MW2 workbench, and the MW2 definition that decides which parts fit |
 | Position (`at`) | Where a slot sits on the weapon's picture, as a fraction of the picture's width from its center |
-| Effective definition | What the game holds for a weapon after inheritance and every loaded patch |
+| Effective definition | What the game holds for a weapon after inheritance, every loaded patch and changes made by code |
+| Export | A file with effective definitions, written by the game itself through a small test mod |
 | Finished weapons | The 78 weapons that already have slots. 77 come from `tools/weapons.toml` and `tools/weapons/*.toml`. The M72 is written by hand. |
 
 ## Recommendation
 
 **Build it, but as a drafting tool with a review step.** The tool should read the weapon, propose slots and positions, draw them and check the result. A person or an AI must look at every slot before it is accepted.
 
-- **Start with reading definitions.** This is the largest gap. The current checker cannot process the patch that turns another mod's gun into a CE weapon.
+- **Let the game read the definitions.** The current checker cannot process the patch that turns another mod's gun into a CE weapon. A small test mod can write out the finished definitions, so no second reader has to be built.
 - **Automate heights and muzzles, not whole placements.** In a test on 41 finished weapons, the tool put 19 of 20 muzzles and 22 of 23 sight heights in the right place. It got side devices right in only 5 of 41 cases.
 - **Do not promise time savings.** None were measured. The dated reports suggest that placement was already quick, and that investigation and game tests took longer.
-- **Decide again after the first pilot weapon.** Steps 1 and 2 are useful even if the rest is dropped.
+- **Measure before building anything large.** Three small steps lead to one weapon placed by hand, with times recorded. Then decide whether to continue.
 
 ## What the issue asks for and what exists
 
@@ -27,7 +28,7 @@ Checked against the code at `6832009`.
 
 | Issue #6 asks for | Today | Still missing |
 | --- | --- | --- |
-| Resolve load folders, inheritance, patches and textures | `check_package.py` reads raw definitions and applies this fork's own patches | Inheritance, other mods' patches, and folders that depend on another mod |
+| Resolve load folders, inheritance, patches and textures | `check_package.py` reads raw definitions and applies this fork's own patches | The result of inheritance, other mods' patches and folders that depend on another mod |
 | Detect existing MW2 support | The checker rejects a second MW2 component in the package | Looking before anything is generated |
 | Keep choices in data, with no weapon names in the generator | Done: the tables and `generate_weapons.py` | The checker still names weapons in `SINGLE_ITEMS`, `SHARED_BARRELS` and `RETIRED`, and folders are fixed in `package_mod.py` |
 | Smallest possible XML, and no change on a second run | Done, with `--check` | Nothing |
@@ -35,7 +36,7 @@ Checked against the code at `6832009`.
 | Reuse a reviewed template | People copied positions by hand | A `draft` command |
 | Keep reviewed positions | The tables are the only source, and nothing overwrites them | A mark that separates a draft from a reviewed position |
 | Package and check all add-on combinations | Done for the three CE add-ons | Any other mod |
-| Reproducible game tests | Not in the repository. Every report describes a temporary test mod that was removed | The whole test harness |
+| Reproducible game tests | Not in the repository. Every report describes a temporary test mod that was removed | All of it |
 | Discover special behavior from components and verbs | Done by reading | A list of features and the test that each one needs |
 | Measure time | Start and end times exist for the CE Armory batches only | A measured comparison |
 
@@ -44,8 +45,8 @@ Checked against the code at `6832009`.
 - **The detachable M203 pilot is finished.** See the [consolidation plan](01-integrated-variants.md) and its [results](02-in-game-results.md).
 - **The M72 already uses the medium sight mount** that the issue asks to verify.
 - **"Extend the preview, which covers Phase 1"** is out of date. It now covers all four weapon folders, but it requires all three CE add-ons to be installed.
-- **Reproducing the old floating sights from the first revision** is no longer a useful test. Deliberately wrong positions test the same thing without old files.
-- **CE Guns and CE Armory as measuring opportunities** have passed. Both are finished.
+- **Reproducing the old floating sights** is no longer useful. Deliberately wrong positions test the same thing.
+- **CE Guns and CE Armory**, meant as measuring opportunities, are finished.
 
 ## What the finished weapons taught us
 
@@ -69,20 +70,20 @@ The tool must handle or report these cases. Each one came up in the 82 reviewed 
 These did not occur in the 82 weapons. Both were found in Vanilla Weapons Expanded (VWE).
 
 1. **CE converts these guns with its own patch type.** `PatchOperationMakeGunCECompatible` replaces stats and the firing verb, adds the ammunition and fire-mode components, and can replace the texture. CE uses it for 3,125 weapon names. `check_package.py` cannot apply it and stops with an error. Without it, the VWE battle rifle has no `comps` entry, so this fork's generated patch finds nothing to add to.
-2. **Unique variants inherit from the normal weapon.** VWE has 23 of them for the Odyssey expansion, and none sets its own `drawSize`. This patch doubles the size of the normal weapon, so the variant would inherit the double size. MW2 corrects this for eight vanilla variants in its own Odyssey patch. The generator must do the same for every definition that inherits from a target. The effect was read from the XML and was not seen in the game.
+2. **Unique variants inherit from the normal weapon.** VWE has 23 of them for the Odyssey expansion, and none sets its own `drawSize`. This patch doubles the size of the normal weapon, so the variant would inherit the double size. The generator must set the original size on every definition that inherits from a target. The effect was read from the XML and was not seen in the game. **`fork-0.4.0` does not have this bug:** no installed mod inherits from one of this fork's CE weapons, and MW2 already corrects the seven vanilla Odyssey variants of weapons with slots.
 
 ## How far each step can be automated
 
 | Step | Automatic | Needs a decision or review |
 | --- | --- | --- |
-| Read the definition | Yes, for known patch types | Anything reported as unresolved |
+| Read the definition | Yes, with one game start per set of mods | Load errors that involve the weapon |
 | Detect special behavior | Components, verbs, tags, stack limit, angle | What an unknown component means |
 | Choose slots | Rule out impossible mounts, and list the parts that a mount would add | What is already drawn, and which mount suits the weapon |
 | Place slots | Muzzle, sight height and underbarrel height as a draft | Every position along the weapon, and both directions for side devices |
 | Generate XML | Yes | No |
 | Preview | Drawing, loose layers, comparison with a similar weapon | Whether the part sits in a believable place |
 | Package and check | Yes | No |
-| Game tests | Attach, remove, fire, reload, save and load, once the harness exists | Unexpected failures, and appearance in the game |
+| Game tests | Attach, remove, fire, reload, save and load, once step 7 is done | Unexpected failures, and appearance in the game |
 
 ### Placement experiment
 
@@ -111,11 +112,10 @@ What this shows:
 - **Side devices cannot.** They sit on a flat part of the body that the outline does not show. On slim rifles such as the M1917 and M1 Garand, the drafts were visibly too high.
 - **Outline analysis is no better overall than copying a similar weapon.** Its value is limited to muzzles and heights.
 - **Whole weapons still need work.** Only 3 of 41 had every slot close.
-- **Slot choice cannot be copied from a similar picture.** The most similar weapon had the right sight mount for 22 of 42 weapons. Always choosing the most common one gave 24.
+- **Slot choice cannot be copied from a similar picture.** That gave the right sight mount for 22 of 42 weapons. Always choosing the most common one gave 24.
+- **The underbarrel result is weak evidence**, because it rests on 11 weapons.
 
-The underbarrel result rests on 11 weapons, so it is weak evidence.
-
-**Limits of the measurement.** Each finished position is one good answer, not the only one. A sight can sit in several places on a rail, so some "misses" would pass a review. In one quick look at the drafts, most sights seemed usable. That look was not a formal review and is not counted above.
+**Limits of the measurement.** Each finished position is one good answer, not the only one. A sight can sit in several places on a rail, so some "misses" would pass a review. In one quick look at the drafts, most sights seemed usable. That is not counted above.
 
 ### Finding doubtful positions
 
@@ -124,14 +124,7 @@ The underbarrel result rests on 11 weapons, so it is weak evidence.
 
 So a flag may decide the order of review, but it must not let a slot skip review. Other useful flags are a drawn angle, a small or 128-pixel picture, a mount that no similar weapon uses, and a part that extends beyond the outline.
 
-### What a person must decide
-
-1. Which slots suit the weapon, including what the picture already shows.
-2. Where the sight and side device sit. The tool can offer up to three candidates.
-3. Whether the parts change the weapon's role too much, such as a sniper scope on a short-range gun.
-4. What to do with unknown components.
-
-An AI can prepare answers with a reason for each. A person should approve them before a release.
+A person or an AI must also decide whether the parts change the weapon's role too much, such as a sniper scope on a short-range gun. A person should approve the result before a release.
 
 ## Commands and files
 
@@ -139,34 +132,59 @@ One entry point, `python tools/weapon_tool.py`, with these commands. The existin
 
 | Command | Input | Output |
 | --- | --- | --- |
-| `inspect` | Mod folders, active mods in load order, weapon names | One JSON record per weapon |
+| `export` | Mod folders, active mods in load order, weapon names or "all ranged" | One export file, written by the game |
+| `inspect` | An export and weapon names | One JSON record per weapon |
 | `draft` | The record, and a weapon type | One table entry marked as a draft, with candidates and flags |
 | `preview` | A table | One picture sheet per weapon |
 | `build` | A table and an output folder | Patch files or a small mod folder |
-| `check` | The output and the same mod folders | A list of problems |
+| `check` | The output and an export | A list of problems |
 
 **Mod folders** come from a local settings file that Git ignores, so nobody types five paths per command. It also names the active mods, because CE's patches for other mods load only when that mod is active.
 
 **The inspect record** contains:
 
-- Mod name, package ID, version and a hash of the files read
-- Source file, parent definitions and definitions that inherit from the weapon
-- Every patch that changed it
+- The export it came from, the source mod and the definition's file name
 - Texture, size, angle, verbs, components, tags, stack limit, ammunition
-- Existing MW2 support
-- An `unresolved` list
+- Existing MW2 support, and the definitions that inherit from the weapon
+- An `unresolved` list, such as unknown components or load errors that name the weapon
 
 **The table entry** keeps the current fields and adds two: `review` (`draft` or `accepted`) and `source` (the similar weapon or method). Entries without `review` count as accepted, so the current tables do not change. `draft` never changes an accepted slot. `build` refuses drafts unless `--allow-drafts` is given, and such output must not be released.
 
-**Exit codes:** 0 for success, 1 for problems found, 2 for wrong input, 3 for an unsupported or unresolved weapon. An unresolved weapon produces no XML.
+**Exit codes:** 0 for success, 1 for problems found, 2 for wrong input or an outdated export, 3 for an unsupported or unresolved weapon. An unresolved weapon produces no XML.
 
 ### Reading the effective definition
 
-Use Python with the `lxml` package, and support a fixed list of patch types. CE's patch folders contain 47,346 operations. Ten patch types cover all but 49 of them. Python's built-in XML search rejects 4,211 of the 43,071 search paths in these files, which is why `lxml` is needed. It is not installed on the development computer and was not tried.
+A test-only mod starts the game once per set of mods, writes the requested weapons to a file and quits. Eight test runs on 2026-12-27 took 29 to 55 seconds each from start to exit, tests included, with CE, MW2 and up to three add-ons. Larger sets will take longer. That was not measured.
 
-If an unsupported patch could touch the weapon, the tool must report it and stop. It must not guess. C# code can also change definitions after loading, and no offline reader can see that. The game harness in step 6 therefore writes out the real definition once per pilot and compares it.
+**The export runs without this patch and without any mod built by the tool.** An MW2 component in it therefore comes from MW2 or another mod, and the tool must not add a second one. A separate kind of run, used only to verify output, includes both.
 
-Exporting every definition from the game instead would be more accurate, but each change of mods would need a game start. Keep it as the fallback if step 2 fails.
+It records each weapon at three moments, because no single one is enough:
+
+| Moment | Why it is needed |
+| --- | --- |
+| After all patches, before inheritance | This patch's own changes apply here. It shows whether `comps` and `drawSize` exist on the weapon itself. |
+| After inheritance | The complete XML, including texture, size and tags |
+| After startup | Changes made by code. For example, CE adds its bipod component to weapons with a `Bipod_` tag only at startup. |
+
+**Inheriting variants** must be listed at the first moment. The game's code was checked: a loaded definition has no field for its parent, and the game clears its inheritance data at the end of loading. The export therefore reads the `Name` and `ParentName` attributes in between, and follows the whole chain. A Harmony patch on `LoadedModManager.ParseAndProcessXML` can do this, because the game creates mod classes earlier. This reads the patched XML, so it is safer than searching the files. It has not been built or tried.
+
+**What the export does not say:** which patch set a value, and the full path of the source file. The game keeps only the source mod and the file name. The tool does not need more. When a reviewer wants to know where a value comes from, a text search for the weapon name in the mod folders is enough.
+
+**When an export is outdated.** Each export stores the game version, active mods and expansions in load order, each mod's version, and one hash per mod over its XML, DLL and load-folder files. It also stores a hash of the mod settings, because CE has patches that depend on its settings, and of the textures of the exported weapons. If anything differs, `inspect` and `check` refuse the export and ask for a new one.
+
+Exports contain other mods' data. They stay in `artifacts/`, which Git ignores.
+
+**Rejected: an offline reader in Python.** It would have to copy the game's folder rules, inheritance and at least ten patch types, and would need another package for the search paths. It still could not see changes made by code.
+
+### Running the game safely
+
+`export` and the game tests share one small base that starts the game, waits, and cleans up. Other projects may use RimWorld on the same computer, so the base must:
+
+- Refuse to start while any RimWorld process is running.
+- Use its own save folder through the game's `-savedatafolder` option. The active mod list is stored there too, so the player's list and saves stay untouched.
+- Create only temporary mod folders that contain a marker file, and remove only folders with that marker. Never overwrite an existing folder.
+- Stop only the process that it started, by its process ID, after a time limit.
+- Report a crash, a timeout or a missing file as a failure, and never reuse an older export instead.
 
 ## Where new weapons live
 
@@ -189,7 +207,7 @@ This is a reading of the files, not legal advice.
 | This patch | [Its own licence](../../../LICENCE) allows derived works but not plain redistribution | A user's local mod must not contain this patch's files |
 
 - **Generated patches** contain names, texture paths and numbers written for this project. They contain no pictures and no copied definitions.
-- **Inspect records and previews** contain other mods' data or art. Keep them in `artifacts/`, which Git ignores, and do not attach them to releases.
+- **Exports, inspect records and previews** contain other mods' data or art. Keep them in `artifacts/`, which Git ignores, and do not attach them to releases.
 - **Test data in the repository** must use invented definitions and simple drawn shapes.
 
 ## Pilot weapons
@@ -222,18 +240,19 @@ Each step is one small pull request to `develop`. Sizes are relative to each oth
 
 | # | Step | Needs | Size | Done when |
 | --- | --- | --- | --- | --- |
-| 1 | **Local settings and free choice of mods.** Preview and checker read the settings file, and add-ons become optional. Move the weapon lists out of the checker into the tables. | None | Small | Generated files and preview pictures are byte-identical, and all eight configurations still pass |
-| 2 | **`inspect`.** Load folders, inheritance, supported patch types, `unresolved` list. | 1 | Large | It agrees with the tables on texture, size, angle and bipod tag for all 78 weapons, reads the VWE battle rifle, and reports the VWE unique variant as unsupported |
-| 3 | **Pilot A by hand.** Add the battle rifle with today's tools plus `inspect`, and record the time. Fix the size of inheriting variants in the generator. | 2 | Small | Static checks pass, and times are recorded |
-| | **Decision point 1** | | | See below |
-| 4 | **`draft`.** Muzzle position, sight and underbarrel height, and similar weapons as candidates. Includes the experiment as a repeatable script. | 2 | Medium | It repeats the numbers above, and never changes an accepted slot |
-| 5 | **`build` and `check` for other mods.** Local mod output, one-weapon preview, review marks. | 1, 2 | Medium | Building twice gives no difference, and deliberately broken output is rejected |
-| 6 | **Game test harness.** A separate test mod in the repository that is never packaged. It picks tests by feature and writes the real definitions to a file. | 2 | Large | It repeats the basic checks on five finished weapons: AKM, KSG, BAR, AT4 and Kord |
-| 7 | **Both pilots, complete.** Game tests and the measured comparison. | 3 to 6 | Medium | The acceptance list below is filled in |
+| 1 | **Local settings and free choice of mods.** Preview and checker read the settings file, add-ons become optional, and the preview finds textures in any listed mod. | None | Small | Generated files and preview pictures are byte-identical, and all eight configurations still pass |
+| 2 | **Game base and minimal `export`.** Start, exit, safety rules, and the three moments for named weapons. | 1 | Medium | It exports the AKM, M249, KSG and VWE battle rifle, lists the rifle's unique variant, and refuses to start while the game runs |
+| 3 | **Pilot A by hand.** Place the battle rifle with today's tools and the export, and record the time per activity. Correct the size of inheriting variants in the generator. | 1, 2 | Small | A second export with this patch and the new slots shows them on the rifle and the old size on its variant. Times are recorded. |
+| | **Decision point 1: continue, shrink or stop** | | | See below |
+| 4 | **`inspect` and `check` from an export.** All ranged weapons, outdated exports, `unresolved` list. Move the checker's weapon lists into the tables. | 2, 3 | Medium | It agrees with the tables on texture, size, angle and bipod tag for all 78 weapons, and rejects the VWE unique variant with a reason |
+| 5 | **`build` for other mods.** Local mod output, one-weapon preview, review marks. | 4 | Medium | Building twice gives no difference, and deliberately broken output is rejected |
+| 6 | **`draft`.** Muzzle position, sight and underbarrel height, and similar weapons as candidates. Includes the experiment as a repeatable script. | 4 | Medium | It repeats the numbers above, and never changes an accepted slot |
+| 7 | **Game tests.** Extend the base from step 2 with tests chosen by feature. | 2, 4 | Large | It repeats the basic checks on five finished weapons: AKM, KSG, BAR, AT4 and Kord |
+| 8 | **Both pilots, complete.** Game tests and the measured comparison. The second pilot needs its mod installed. | 5 to 7 | Medium | The acceptance list below is filled in |
 | | **Decision point 2** | | | See below |
-| 8 | **AI skill.** Instructions for driving the commands and reviewing pictures. | 7 | Small | It completes one new weapon without changing any tool |
+| 9 | **AI skill.** Instructions for driving the commands and reviewing pictures. | 8 | Small | It completes one new weapon without changing any tool |
 
-Steps 4, 5 and 6 can run at the same time after step 2 if each stays in its own files.
+Steps 5, 6 and 7 can run at the same time after step 4 if each stays in its own files. Only one of them can use the game at a time. The test mod lives in its own folder and is never packaged.
 
 ### How to measure
 
@@ -252,10 +271,11 @@ Four weapons can show a large difference, but not a small one. Report it that wa
 
 | Result | Action |
 | --- | --- |
-| **Point 1:** `inspect` leaves most CE-patched guns unresolved | Replace the offline reader with an export from the game. Stop work on `draft` until that works. |
-| **Point 1:** placing slots took only a small part of the time for pilot A | Skip step 4. Let people copy a similar weapon, and continue with steps 5 and 6. |
+| **Point 1:** the export is unreliable, or takes too long with the user's mods | Keep steps 1 and 3. Add weapons by hand and stop the tool work. |
+| **Point 1:** placing slots took only a small part of the time for pilot A | Skip step 6. Let people copy a similar weapon. |
+| **Point 1:** writing and checking the XML by hand was also quick | Skip step 5 as well. Keep steps 4 and 7 if more weapons are planned. |
 | **Point 2:** drafts needed as many changes as positions copied from a similar weapon | Remove the outline method, except for muzzles and sight heights |
-| **Point 2:** the tool was not faster overall | Do not build the AI skill. Keep `inspect`, `check` and the harness, because they also find errors. |
+| **Point 2:** the tool was not faster overall | Do not build the AI skill. Keep `export`, `inspect`, `check` and the game tests, because they also find errors. |
 
 Do not start a trained image model. There are 77 examples, and the hard slots are the ones where several answers are acceptable.
 
@@ -263,35 +283,38 @@ Do not start a trained image model. There are 77 examples, and the hard slots ar
 
 Revised from the issue.
 
-- [ ] From a clean checkout, a contributor can follow the README to regenerate all existing patches with no difference. *(The old text asked for Phase 1 only.)*
-- [ ] Deliberately floating, buried and misplaced parts appear in a test set, and the report states which ones the checks catch and which ones need a person. *(Replaces the check against the old revision.)*
+- [ ] From a clean checkout, a contributor can follow the README to regenerate all existing patches with no difference.
+- [ ] Deliberately floating, buried and misplaced parts appear in a test set, and the report states which ones the checks catch and which ones need a person.
 - [ ] One ordinary weapon and one weapon with a secondary function from other mods work without their names in any tool code.
 - [ ] An unsupported weapon gives a reason and the evidence needed for a review, and no XML.
-- [ ] A variant that inherits from a patched weapon keeps its own size and components. *(New.)*
+- [ ] An export is refused after a change to a mod, the load order or the settings.
+- [ ] Game runs refuse to start while RimWorld is running, and leave the player's saves, mod list and other mod folders unchanged.
+- [ ] A variant that inherits from a patched weapon keeps its own size and components.
 - [ ] With and without the other mod: expected weapons only, no new errors at startup, correct placement, and the tests for its features. Pending checks are listed.
 - [ ] A second run changes nothing, and accepted positions are never overwritten.
 - [ ] The comparison is recorded as described above, including results that do not favor the tool.
-- [ ] No picture or copied definition from another mod is in the repository changes or the package. *(New.)*
+- [ ] No picture or copied definition from another mod is in the repository changes or the package.
 
 The M203 follow-up in the issue is finished and can be removed.
 
 ## Decisions for the user
 
-| # | Question | Recommendation |
-| --- | --- | --- |
-| 1 | Is a drafting tool with a full review acceptable, instead of full automation? | Yes. The measurements do not support more. |
-| 2 | Where does output go by default? | A local mod for the user. Add weapons to this patch one source mod at a time. |
-| 3 | Which pilot has the secondary function? | Install VWE - Coilguns after confirming 1.7 support, and use its gauss rifle |
-| 4 | May the tools depend on `lxml`? | Yes, for `inspect` only. The preview already needs Pillow. |
-| 5 | Should the test harness be in the repository? | Yes, in its own folder and never in the package. Otherwise each session writes it again. |
-| 6 | Who approves positions? | An AI may prepare them. A person approves them before a release. |
-| 7 | Should work stop after step 3 for a decision? | Yes. It is the first point with a real time measurement. |
+**Decided on 2026-12-27:** definitions come from a game export. The user also accepted a drafting tool with a full review instead of full automation.
+
+| # | Open question | Needed by | Recommendation |
+| --- | --- | --- | --- |
+| 1 | Should the test mod be in the repository? | Step 2 | Yes, in its own folder and never in the package. Otherwise each session writes it again. |
+| 2 | Should work stop after step 3 for a decision? | Step 3 | Yes. It is the first point with a real time measurement. |
+| 3 | Where does output go by default? | Step 5 | A local mod for the user. Add weapons to this patch one source mod at a time. |
+| 4 | Which pilot has the secondary function? | Step 8 | VWE - Coilguns and its gauss rifle. The user must confirm 1.7 support and install it. |
+| 5 | Who approves positions? | First release | An AI may prepare them. A person approves them. |
 
 ## What was not checked
 
-- **Nothing was run in the game.**
+- **Nothing was run in the game for this plan.** The run times come from another test on the same day.
 - The size problem with unique variants comes from reading the XML and MW2's own correction.
-- `lxml` was not tried, and the effective definition of a pilot was not produced.
+- The export was not built. Its three moments and the loss of parent links come from the decompiled game and CE code.
+- The time of an export with many mods is unknown.
 - 1.7 support of both mods that would need installing comes from search results, not from their files.
 - VWE's licence terms were not found.
 - The experiment had one set of accepted positions and no second reviewer.
