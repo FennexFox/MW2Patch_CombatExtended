@@ -78,7 +78,7 @@ type = "long"
 shared_barrel = true
 note = "Do not expose a third underbarrel slot: CE uses its second tube there."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [0.215, 0.035] }
-muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.02] }
+muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.004] }
 side = { at = [0.21, -0.025] }
 
 [[weapon]]
@@ -162,7 +162,7 @@ draw_size = 1.1
 type = "long"
 note = "Grips only: a bipod does not suit a short-range automatic shotgun."
 sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.12, 0.108] }
-muzzle = { mount = "MountMuzzle_Shotgun", at = [0.443, 0.01] }
+muzzle = { mount = "MountMuzzle_Shotgun", at = [0.443, 0.0] }
 side = { at = [0.2, 0.035] }
 underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.18, -0.04] }
 
@@ -340,7 +340,7 @@ texture = "Things/Weapons/ChargeShotgun"
 draw_size = 1.15
 type = "long"
 note = "Like the charge rifle under CE, it keeps its built-in sight. The forend already has a hand stop, so there is no underbarrel slot."
-muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.03] }
+muzzle = { mount = "MountMuzzle_Shotgun", at = [0.45, 0.023] }
 side = { at = [0.16, 0.0] }
 
 [[weapon]]
