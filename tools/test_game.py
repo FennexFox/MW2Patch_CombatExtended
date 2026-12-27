@@ -1,6 +1,6 @@
 """Tests for the game base with a stand-in for the game. Run: python tools/test_game.py
 
-They never start RimWorld and use a temporary directory in place of the game's.
+They never start RimWorld and use a temporary directory in place of the game's. The weapons are invented.
 """
 
 import io
@@ -144,6 +144,44 @@ class GameTest(unittest.TestCase):
         for wrong in (right[:2], [*right, ("extra.mod", self.root)], [(mods.HARMONY, self.root), *right[1:]]):
             with self.assertRaises(game.GameError):
                 weapon_tool.check_mods(self.setup, result(*wrong), ["tool.mod"])
+
+
+def weapon_export(comps="", size=1, variant="", errors=""):
+    comps = "".join(f"<li><compClass>{name}</compClass></li>" for name in comps.split())
+    return ET.fromstring(f"""<export><errors>{errors}</errors><weapon defName="Gun"><variants>{variant}</variants>
+        <loaded><graphicData><drawSize>({size},{size})</drawSize></graphicData><comps>{comps}{SLOTS if size == 2 else ""}</comps>
+        </loaded></weapon></export>""")
+
+
+SLOTS = """<li Class="ModularWeapons2.CompProperties_ModularWeapon"><compClass>ModularWeapons2.CompModularWeapon</compClass>
+    <partsMounts><li><mountDef>Rail</mountDef></li></partsMounts></li>"""
+VARIANT = '<li defName="Child" parent="Gun" ownComps="{}" drawSize="({},{})" comps="A {}"/>'
+
+
+class CompareTest(unittest.TestCase):
+    before = weapon_export("A", variant=VARIANT.format("none", 1, 1, ""), errors="<li>old</li>")
+
+    def faults(self, **changes):
+        after = {"comps": "A", "size": 2, "variant": VARIANT.format("none", 1, 1, ""), "errors": "<li>old</li>"} | changes
+        return weapon_tool.compare(self.before, weapon_export(**after), {"Gun": ["Rail"]})
+
+    def test_accepts_a_correct_patch(self):
+        self.assertEqual(self.faults(), [])
+
+    def test_reports_each_fault(self):
+        slots = weapon_tool.SLOTS_COMP
+        for text, changes in (("Gun: wrong size", {"comps": f"A {slots}", "size": 1.5}),
+                              ("Gun: did not receive its slots", {"size": 1}),
+                              (f"Gun: 2 components of type {slots}", {"comps": f"A {slots}"}),
+                              ("Gun: 2 components of type A", {"comps": "A A"}),
+                              ("Gun: the patch removes a component of type A", {"comps": ""}),
+                              ("Child: inherits from Gun and has the wrong size", {"variant": VARIANT.format("none", 2, 2, "")}),
+                              ("because it has no component list", {"variant": VARIANT.format("none", 1, 1, slots)}),
+                              ("because it only adds", {"variant": VARIANT.format("adds", 1, 1, slots)}),
+                              ("only with the patch: new", {"errors": "<li>old</li><li>new</li>"}),
+                              ("only with the patch: old", {"errors": "<li>old</li><li>old</li>"})):
+            with self.subTest(text):
+                self.assertIn(text, "\n".join(self.faults(**changes)))
 
 
 game_popen = subprocess.Popen
