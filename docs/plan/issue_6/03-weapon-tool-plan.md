@@ -1,6 +1,6 @@
 # A tool for adding MW2 slots to other CE weapons
 
-Plan for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6), written on 2026-12-27. Nothing in it is implemented yet.
+Plan for [issue #6](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/6), written on 2026-12-27. Steps 1 to 3 are implemented. Their [results](04-pilot-results.md) recommend a smaller plan at decision point 1. The text below is the original plan, except where it says that something was found later.
 
 ## Terms
 
@@ -166,7 +166,7 @@ It records each weapon at three moments, because no single one is enough:
 | After inheritance | The complete XML, including texture, size and tags |
 | After startup | Changes made by code. For example, CE adds its bipod component to weapons with a `Bipod_` tag only at startup. |
 
-**Inheriting variants** must be listed at the first moment. The game's code was checked: a loaded definition has no field for its parent, and the game clears its inheritance data at the end of loading. The export therefore reads the `Name` and `ParentName` attributes in between, and follows the whole chain. A Harmony patch on `LoadedModManager.ParseAndProcessXML` can do this, because the game creates mod classes earlier. This reads the patched XML, so it is safer than searching the files. It has not been built or tried.
+**Inheriting variants** must be listed at the first moment. The game's code was checked: a loaded definition has no field for its parent, and the game clears its inheritance data at the end of loading. The export therefore reads the `Name` and `ParentName` attributes in between, and follows the whole chain. A Harmony patch on `LoadedModManager.ParseAndProcessXML` can do this, because the game creates mod classes earlier. This reads the patched XML, so it is safer than searching the files. Found later: this works, and it lists the unique variant of the battle rifle.
 
 **What the export does not say:** which patch set a value, and the full path of the source file. The game keeps only the source mod and the file name. The tool does not need more. When a reviewer wants to know where a value comes from, a text search for the weapon name in the mod folders is enough.
 
@@ -181,7 +181,7 @@ Exports contain other mods' data. They stay in `artifacts/`, which Git ignores.
 `export` and the game tests share one small base that starts the game, waits, and cleans up. Other projects may use RimWorld on the same computer, so the base must:
 
 - Refuse to start while any RimWorld process is running.
-- Use its own save folder through the game's `-savedatafolder` option. The active mod list is stored there too, so the player's list and saves stay untouched.
+- Use its own save folder through the game's `-savedatafolder` option. The active mod list is stored there too, so the player's list and saves stay untouched. Found later: the game still replaces `Player.log` next to the player's saves, so the base also passes `-NoFileLog`. The game also activates every installed expansion that the mod list does not mention as known.
 - Create only temporary mod folders that contain a marker file, and remove only folders with that marker. Never overwrite an existing folder.
 - Stop only the process that it started, by its process ID, after a time limit.
 - Report a crash, a timeout or a missing file as a failure, and never reuse an older export instead.
@@ -313,7 +313,7 @@ The M203 follow-up in the issue is finished and can be removed.
 
 - **Nothing was run in the game for this plan.** The run times come from another test on the same day.
 - The size problem with unique variants comes from reading the XML and MW2's own correction.
-- The export was not built. Its three moments and the loss of parent links come from the decompiled game and CE code.
+- The export was not built for this plan. Its three moments and the loss of parent links come from the decompiled game and CE code.
 - The time of an export with many mods is unknown.
 - 1.7 support of both mods that would need installing comes from search results, not from their files.
 - VWE's licence terms were not found.

@@ -133,6 +133,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_arguments(parser)
     parser.add_argument("--patch-root", type=Path, default=ROOT)
+    parser.add_argument("--patches", type=Path, help="Draw only the patches in this folder, for weapons outside the package")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     setup = load(parser, args)
@@ -169,11 +170,14 @@ def main():
     texture_dirs = [p / "Textures" for p in reversed([
         *(folder for mod in setup.mods.values() for folder in content_dirs(mod, active)), *addon_folders])]
     args.output.mkdir(parents=True, exist_ok=True)
-    for folder in WEAPON_FOLDERS:
-        if folder.split("/")[0] not in loaded:
+    folders = []
+    for folder in () if args.patches else WEAPON_FOLDERS:
+        if folder.split("/")[0] in loaded:
+            folders.append(args.patch_root / folder)
+        else:
             print(f"Skipped {folder}: the mod that it patches is not listed.")
-            continue
-        for filename in sorted((args.patch_root / folder).glob("*.xml")):
+    for folder in [args.patches] if args.patches else folders:
+        for filename in sorted(folder.glob("*.xml")):
             component = ET.parse(filename).find(".//li[@Class='ModularWeapons2.CompProperties_ModularWeapon']")
             options = list(variants(component, mounts, parts))
             sheet, detached = draw_sheet(component, options, texture_dirs, textures)

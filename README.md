@@ -41,6 +41,13 @@ python tools/generate_weapons.py
 
 Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
 
+To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains an example for Vanilla Weapons Expanded, which this fork does not support.
+
+```powershell
+python tools/generate_weapons.py --table tools/pilots/vwe-battle-rifle.toml --output artifacts/pilot
+python tools/preview_mounts.py --patches artifacts/pilot --output artifacts/pilot-preview
+```
+
 ### Set the paths for the checks
 
 The package check and the preview read the installed mods. Copy `tools/local.example.toml` to `tools/local.toml` and set the paths to the game, the upstream archive and each mod's directory, which contains its `About` folder. Git ignores the copy. List the mods in load order. ModularWeapons 2 and CE are required, the three CE add-ons are optional, and you can add any other mod whose textures the preview needs.
