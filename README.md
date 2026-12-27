@@ -3,6 +3,8 @@ This mod makes `ModularWeapons 2` compatible with `Combat Extended`.
 
 Load `ModularWeapons 2` BEFORE CE, and load _this mod_ AFTER CE.
 
+This is an unofficial fork of [kaitorisenkou's patch](https://github.com/kaitorisenkou/MW2Patch_CombatExtended). Download its builds from [this fork's releases](https://github.com/FennexFox/MW2Patch_CombatExtended/releases).
+
 ## RimWorld 1.7
 
 Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, PKM, RPG-7, Milkor MGL, flintlock pistol, flamethrower, and the charge pistol, shotgun, SMG, sniper rifle, LMG, and anti-materiel rifle. The flintlock blunderbuss and musket have no slots because no MW2 part suits them. The CE Guns AKM also accepts a GP-25 grenade launcher part. Each weapon keeps its original sprite and CE weapon definition.
@@ -13,7 +15,7 @@ Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. 
 
 This fork no longer supports RimWorld 1.6. The upstream [Alpha0.3.3 release](https://github.com/kaitorisenkou/MW2Patch_CombatExtended/releases/tag/Alpha0.3.3) targets 1.6 and does not include the weapon support added here.
 
-Extract the packaged ZIP into a single mod directory so that `About/About.xml` sits directly inside it. Enable Harmony, ModularWeapons 2, CE, optionally CE Attachments, CE Guns and CE Armory, and finally this patch. This fork uses the upstream patch's package ID. Enable one copy of the patch in a loadout.
+Extract the ZIP from the release into a single mod directory so that `About/About.xml` sits directly inside it. Enable Harmony, ModularWeapons 2, CE, optionally CE Attachments, CE Guns and CE Armory, and finally this patch. This fork uses the upstream patch's package ID. Enable one copy of the patch in a loadout.
 
 ### Build and package
 
@@ -23,9 +25,11 @@ Download the original [Alpha0.3.3 release archive](https://github.com/kaitorisen
 
 ```powershell
 $env:MW2CE_RIMWORLD17_DIR = 'C:\Games\RimWorld'
-dotnet build MW2Patch_CombatExtended.sln -c Release
+dotnet build MW2Patch_CombatExtended.sln -c Release "-p:PathMap=$PWD=/_"
 python tools/package_mod.py MW2_CE.zip MW2Patch_CombatExtended/bin/Release/net10.0/MW2Patch_CombatExtended.dll artifacts/MW2_CE-1.7.zip
 ```
+
+`PathMap` keeps the path of your source folder, which can contain your user name, out of the DLL. Use it for every build that you publish.
 
 ### Add or change a weapon
 
@@ -58,11 +62,8 @@ python tools/preview_mounts.py --mw2 'path/to/ModularWeapons2' --ce 'path/to/Com
 Each sheet shows the original sprite and one XML composite per compatible part, including sights reached through adapters. Inspect the sight base against the rail, the muzzle part against the barrel end, and the side device against the body. The script flags disconnected layers. A sight buried in the receiver can still pass that check.
 
 ## If you have suggestions or found a bug/issue
-Please report it using one of the following methods:
-
-* Report it on [Issues](https://github.com/kaitorisenkou/ModularWeapons2/issues)
-* Report it on [My Discord server](https://discord.gg/XK3Em4eEd3)
-* Send pull request to the `master` branch
+* Report problems with this fork's builds on [its issue page](https://github.com/FennexFox/MW2Patch_CombatExtended/issues). Please do not report them to the original author.
+* Send pull requests for this fork to the `develop` branch.
 
 ## Link
 [Licence of this mod](https://github.com/kaitorisenkou/MW2Patch_CombatExtended/blob/master/LICENCE)
