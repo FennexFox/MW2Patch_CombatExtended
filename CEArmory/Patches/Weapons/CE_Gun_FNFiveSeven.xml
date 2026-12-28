@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- Parts are drawn at 0.75 because the pistol covers less than half of its texture. -->
+  <Operation Class="PatchOperationSequence">
+    <operations>
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_FNFiveSeven"]/graphicData/graphicClass</xpath>
+        <value>
+          <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
+        </value>
+      </li>
+      <li Class="PatchOperationConditional">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_FNFiveSeven"]/graphicData/drawSize</xpath>
+        <match Class="PatchOperationReplace">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_FNFiveSeven"]/graphicData/drawSize</xpath>
+          <value>
+            <drawSize>1.5</drawSize>
+          </value>
+        </match>
+        <nomatch Class="PatchOperationAdd">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_FNFiveSeven"]/graphicData</xpath>
+          <value>
+            <drawSize>1.5</drawSize>
+          </value>
+        </nomatch>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_FNFiveSeven"]/comps</xpath>
+        <value>
+          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+            <baseGraphicData>
+              <texPath>Things/Weapons/FN57</texPath>
+              <graphicClass>Graphic_Single</graphicClass>
+            </baseGraphicData>
+            <partsMounts>
+              <li>
+                <mountDef>MountSight_Micro</mountDef>
+                <offset>(-0.09,0.038)</offset>
+                <scale>(0.75,0.75)</scale>
+                <layerOrder>1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountMuzzle_Pistol</mountDef>
+                <offset>(0.232,0.01)</offset>
+                <scale>(0.75,0.75)</scale>
+                <layerOrder>-1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountUnderbarrel_Pistol</mountDef>
+                <offset>(0.13,-0.084)</offset>
+                <scale>(0.75,0.75)</scale>
+                <layerOrder>-1</layerOrder>
+              </li>
+            </partsMounts>
+          </li>
+        </value>
+      </li>
+    </operations>
+  </Operation>
+</Patch>

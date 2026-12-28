@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The side device sits below the barrel, so that it does not cover the cylinder. -->
+  <Operation Class="PatchOperationSequence">
+    <operations>
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_TaurusJudge"]/graphicData/graphicClass</xpath>
+        <value>
+          <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
+        </value>
+      </li>
+      <li Class="PatchOperationConditional">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_TaurusJudge"]/graphicData/drawSize</xpath>
+        <match Class="PatchOperationReplace">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_TaurusJudge"]/graphicData/drawSize</xpath>
+          <value>
+            <drawSize>1.84</drawSize>
+          </value>
+        </match>
+        <nomatch Class="PatchOperationAdd">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_TaurusJudge"]/graphicData</xpath>
+          <value>
+            <drawSize>1.84</drawSize>
+          </value>
+        </nomatch>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_TaurusJudge"]/comps</xpath>
+        <value>
+          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+            <baseGraphicData>
+              <texPath>Things/Weapons/TaurusJudge</texPath>
+              <graphicClass>Graphic_Single</graphicClass>
+            </baseGraphicData>
+            <partsMounts>
+              <li>
+                <mountDef>MountSight_Micro</mountDef>
+                <offset>(-0.02,0.192)</offset>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Upward_Short</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>-1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountMuzzle_Revolver</mountDef>
+                <offset>(0.2,0.12)</offset>
+                <layerOrder>1</layerOrder>
+              </li>
+              <li>
+                <mountDef>MountTacDevice_Under</mountDef>
+                <offset>(0.14,0.05)</offset>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Downward_Short</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>-2</layerOrder>
+              </li>
+            </partsMounts>
+          </li>
+        </value>
+      </li>
+    </operations>
+  </Operation>
+</Patch>

@@ -1,10 +1,12 @@
 ﻿using CombatExtended;
+using HarmonyLib;
 using ModularWeapons2;
 using RimWorld;
 using RimWorld.Planet;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using Verse;
 
@@ -50,6 +52,10 @@ namespace MW2Patch_CombatExtended {
             // CompUnderBarrel gets the main gun's settings below and applies them when the player switches back.
             var compUB = thing.TryGetComp<CompUnderBarrel>();
             var newProp_UnderBarrel = comp.GetCompProps_UnderBarrel();
+            var oldProp_Launcher = compUB?.Props?.propsUnderBarrel;
+            if (oldProp_Launcher != null && oldProp_Launcher != newProp_UnderBarrel?.propsUnderBarrel) {
+                UnloadUnderBarrel(compUB);
+            }
             var usingUB = compUB != null && compUB.usingUnderBarrel && newProp_UnderBarrel?.propsUnderBarrel != null;
             if (usingUB) {
                 compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
@@ -57,6 +63,19 @@ namespace MW2Patch_CombatExtended {
 
             var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
             var newProp_FireModes = comp.GetCompProps_FireModes();
+            var compAmmo = thing.TryGetComp<CompAmmoUser>();
+
+            // Unload the main gun's rounds that no longer fit, while the comps still have the old settings.
+            if (compAmmo != null && newProp_AmmoUser != null) {
+                if (usingUB) {
+                    compUB.mainGunMagCount = UnloadExcessRounds(compAmmo, compUB.CompPropsAmmo, newProp_AmmoUser, compUB.mainGunLoadedAmmo, compUB.mainGunMagCount);
+                    if (compUB.mainGunMagCount == 0 && !CanUseAmmo(newProp_AmmoUser, compUB.mainGunLoadedAmmo)) {
+                        compUB.mainGunLoadedAmmo = newProp_AmmoUser.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
+                    }
+                } else {
+                    compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, compAmmo.Props, newProp_AmmoUser, compAmmo.CurrentAmmo, compAmmo.CurMagCount);
+                }
+            }
 
             //CompUnderBarrel
             if (compUB != null) {
@@ -68,16 +87,16 @@ namespace MW2Patch_CombatExtended {
 
             //CompAmmoUser
             if (newProp_AmmoUser != null) {
-                var compAmmo = thing.TryGetComp<CompAmmoUser>();
                 if (compAmmo != null) {
                     var activeProp = usingUB ? newProp_UnderBarrel.propsUnderBarrel : newProp_AmmoUser;
                     compAmmo.props = activeProp;
                     // Clear only ammo that no longer fits. Initialize fills in the first type of the ammo set.
-                    if (!CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
+                    // Rounds that could not be unloaded keep their type.
+                    if (compAmmo.CurMagCount == 0 && !CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
                         compAmmo.CurrentAmmo = null;
                     }
                     if (!CanUseAmmo(activeProp, compAmmo.SelectedAmmo)) {
-                        compAmmo.SelectedAmmo = null;
+                        compAmmo.SelectedAmmo = CanUseAmmo(activeProp, compAmmo.CurrentAmmo) ? null : activeProp.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
                     }
                     compAmmo.Initialize(activeProp);
                 }
@@ -145,6 +164,60 @@ namespace MW2Patch_CombatExtended {
                 }
             }
             verb.verbProps = verbProps;
+        }
+        /// <summary>
+        /// Returns the underbarrel's rounds to the holder's inventory and switches to the main gun.
+        /// Call it when the underbarrel is removed or replaced, while CompUnderBarrel still has the old settings.
+        /// Without a holder CE cannot unload, so the rounds stay in the weapon.
+        /// </summary>
+        static void UnloadUnderBarrel(CompUnderBarrel compUB) {
+            var compAmmo = compUB.CompAmmo;
+            if (compUB.usingUnderBarrel || compUB.UnderBarrelMagCount > 0) {
+                // The verb already has the new parts. Switching would replace its settings.
+                var verb = compUB.CompEq.PrimaryVerb;
+                var verbProps = verb.verbProps;
+                AmmoDef selectedAmmo = null;
+                if (!compUB.usingUnderBarrel) {
+                    selectedAmmo = compAmmo.SelectedAmmo;
+                    compUB.SwitchToUB();
+                }
+                if (compAmmo.TryUnload(true)) {
+                    // TryUnload keeps the count while CE's ammo system is off.
+                    compAmmo.CurMagCount = 0;
+                }
+                compUB.SwithToB();
+                if (selectedAmmo != null) {
+                    compAmmo.SelectedAmmo = selectedAmmo;
+                }
+                verb.verbProps = verbProps;
+            }
+            // Another underbarrel must not start with the ammo type of this one.
+            if (compUB.UnderBarrelMagCount == 0) {
+                compUB.UnderBarrelLoadedAmmo = null;
+            }
+        }
+        /// <summary>
+        /// Returns the main gun's rounds that do not fit the new settings to the holder's inventory.
+        /// The result is the number of rounds that stay loaded. Without a holder CE cannot unload, so all of them stay.
+        /// </summary>
+        static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProp, CompProperties_AmmoUser newProp, AmmoDef ammo, int count) {
+            var fitting = CanUseAmmo(newProp, ammo) ? Math.Min(count, newProp.magazineSize) : 0;
+            if (fitting == count || ammo == null) {
+                return fitting;
+            }
+
+            // TryUnload empties the whole magazine, so give it only the excess rounds.
+            var activeProp = compAmmo.props;
+            var activeAmmo = compAmmo.CurrentAmmo;
+            var activeCount = compAmmo.CurMagCount;
+            compAmmo.props = oldProp;
+            compAmmo.CurrentAmmo = ammo;
+            compAmmo.CurMagCount = count - fitting;
+            var unloaded = compAmmo.TryUnload(true);
+            compAmmo.props = activeProp;
+            compAmmo.CurrentAmmo = activeAmmo;
+            compAmmo.CurMagCount = activeCount;
+            return unloaded ? fitting : count;
         }
         // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
         static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
@@ -215,10 +288,42 @@ namespace MW2Patch_CombatExtended {
             return result;
         }
         public static CompProperties_UnderBarrel GetCompProps_UnderBarrel(this CompModularWeapon compMW) {
-            var result =
-                compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps ??
-                compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null);
-            return result as CompProperties_UnderBarrel;
+            var partProp = compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps;
+            if (partProp != null) {
+                return partProp;
+            }
+            var baseProp = compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null) as CompProperties_UnderBarrel;
+            return ApplyPartsToSharedBarrel(compMW, baseProp);
+        }
+        static readonly MethodInfo shallowCopy = AccessTools.Method(typeof(object), "MemberwiseClone");
+        /// <summary>
+        /// CE's underbarrel can fire through the main barrel: with oneAmmoHolder it is another fire mode,
+        /// and with SharedBarrelExtension it is a second magazine. The parts must affect it too.
+        /// The result is a copy, so the ThingDef stays unchanged. Other underbarrels keep their own settings.
+        /// </summary>
+        static CompProperties_UnderBarrel ApplyPartsToSharedBarrel(CompModularWeapon compMW, CompProperties_UnderBarrel baseProp) {
+            if (baseProp?.verbPropsUnderBarrel == null ||
+                !(baseProp.oneAmmoHolder || compMW.parent.def.HasModExtension<SharedBarrelExtension>())) {
+                return baseProp;
+            }
+            // The same effects in the same order as CompModularWeapon.CalcVerbPropertiesForOverride.
+            var mounts = compMW.MountAdapters;
+            var offsets = compMW.AttachedParts
+                .Take(mounts.Count)
+                .Select((part, i) => (part != null ? part.effects : mounts[i].effectsWhenEmpty).verbPropsOffset)
+                .Where(t => t != null)
+                .OrderBy(t => t.priority)
+                .ToList();
+            if (offsets.Count == 0) {
+                return baseProp;
+            }
+            var verbProps = (VerbPropertiesCE)baseProp.verbPropsUnderBarrel.MemberwiseClone();
+            foreach (var i in offsets) {
+                i.AffectVerbProps(verbProps);
+            }
+            var result = (CompProperties_UnderBarrel)shallowCopy.Invoke(baseProp, null);
+            result.verbPropsUnderBarrel = verbProps;
+            return result;
         }
         public static BipodCategoryDef GetBipodCatDef(this CompModularWeapon compMW) {
             var thing = compMW.parent;
