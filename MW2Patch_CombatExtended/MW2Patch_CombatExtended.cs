@@ -52,6 +52,12 @@ namespace MW2Patch_CombatExtended {
                 AccessTools.Method(typeof(ThingWithComps), nameof(ThingWithComps.GetCompByDefType)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_GetCompByDefType), null));
             harmony.Patch(
+                AccessTools.Method(typeof(CompAmmoUser), nameof(CompAmmoUser.TryStartReload)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_TryStartReload), null));
+            harmony.Patch(
+                AccessTools.Method(typeof(CompAmmoUser), nameof(CompAmmoUser.CompGetGizmosExtra)),
+                postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_AmmoUserGizmos), null));
+            harmony.Patch(
                 AccessTools.Method(typeof(CompFireModes), nameof(CompFireModes.Initialize)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_CompFireModeInit), null));
             harmony.Patch(
@@ -305,6 +311,22 @@ namespace MW2Patch_CombatExtended {
                 compAmmo.SelectedAmmo = compUB.mainGunLoadedAmmo;
                 compAmmo.CurMagCount = compUB.mainGunMagCount;
             }
+        }
+        // A reload interrupts the gunsmith job. If the materials are already at the station, the job can not be resumed.
+        static bool Prefix_TryStartReload(CompAmmoUser __instance) {
+            return !IsCustomizingWeapon(__instance.Wielder);
+        }
+        static IEnumerable<Gizmo> Postfix_AmmoUserGizmos(IEnumerable<Gizmo> __result, CompAmmoUser __instance) {
+            var customizing = IsCustomizingWeapon(__instance.Wielder);
+            foreach (var gizmo in __result) {
+                if (customizing && gizmo is Command_Reload) {
+                    gizmo.Disable(__instance.Wielder.jobs.curDriver.GetReport().CapitalizeFirst());
+                }
+                yield return gizmo;
+            }
+        }
+        static bool IsCustomizingWeapon(Pawn pawn) {
+            return pawn?.jobs?.curDriver is JobDriver_ConsumeIngredientsForGunsmith;
         }
         static void Postfix_CompFireModeInit(/*CompFireModes __instance, */ref Verb ___verbInt) {
             ___verbInt = null;
