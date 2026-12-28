@@ -45,9 +45,9 @@
               </li>
               <li>
                 <mountDef>MountMuzzle_Pistol</mountDef>
-                <offset>(0.2,0.01)</offset>
+                <offset>(0.232,0.01)</offset>
                 <scale>(0.75,0.75)</scale>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
