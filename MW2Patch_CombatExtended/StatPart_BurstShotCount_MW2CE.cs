@@ -10,7 +10,7 @@ namespace MW2Patch_CombatExtended {
     /// CE sets the BurstShotCount stat from the verbs of the ThingDef and fires that many shots.
     /// This adds the change that the attached parts make to the burst count of those verbs.
     /// </summary>
-    public class StatPart_BurstShotCount : StatPart {
+    public class StatPart_BurstShotCount_MW2CE : StatPart {
         public override void TransformValue(StatRequest req, ref float val) {
             var offset = GetOffset(req);
             if (offset != 0) {
