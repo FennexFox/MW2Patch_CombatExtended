@@ -148,7 +148,7 @@ namespace MW2Patch_CombatExtended {
             if (CE_StatDefOf.ReloadTime.parts == null) {
                 CE_StatDefOf.ReloadTime.parts = new List<StatPart>();
             }
-            CE_StatDefOf.ReloadTime.parts.Add(new StatPart_ReloadTime { parentStat = CE_StatDefOf.ReloadTime });
+            CE_StatDefOf.ReloadTime.parts.Add(new StatPart_ReloadTime_MW2CE { parentStat = CE_StatDefOf.ReloadTime });
             MW2Mod.lessIsBetter.AddRange(new string[] {
                 CE_StatDefOf.Bulk.label.CapitalizeFirst(),
                 CE_StatDefOf.Recoil.label.CapitalizeFirst(),

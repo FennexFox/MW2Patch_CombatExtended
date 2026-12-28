@@ -9,7 +9,7 @@ namespace MW2Patch_CombatExtended {
     /// CE sets the ReloadTime stat from the ammo settings of the ThingDef and uses it for reloading.
     /// This adds the change that the attached parts make to the reload time of the main magazine.
     /// </summary>
-    public class StatPart_ReloadTime : StatPart {
+    public class StatPart_ReloadTime_MW2CE : StatPart {
         public override void TransformValue(StatRequest req, ref float val) {
             var offset = GetOffset(req);
             if (offset != 0) {
