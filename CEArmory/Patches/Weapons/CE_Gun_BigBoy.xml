@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The sprite already shows a scope, so there is no sight slot. The magazine tube runs to the muzzle and leaves no room for a muzzle or underbarrel slot. -->
+  <Operation Class="PatchOperationSequence">
+    <operations>
+      <li Class="PatchOperationReplace">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_BigBoy"]/graphicData/graphicClass</xpath>
+        <value>
+          <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
+        </value>
+      </li>
+      <li Class="PatchOperationConditional">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_BigBoy"]/graphicData/drawSize</xpath>
+        <match Class="PatchOperationReplace">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_BigBoy"]/graphicData/drawSize</xpath>
+          <value>
+            <drawSize>2.3</drawSize>
+          </value>
+        </match>
+        <nomatch Class="PatchOperationAdd">
+          <xpath>/Defs/ThingDef[defName="CE_Gun_BigBoy"]/graphicData</xpath>
+          <value>
+            <drawSize>2.3</drawSize>
+          </value>
+        </nomatch>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>/Defs/ThingDef[defName="CE_Gun_BigBoy"]/comps</xpath>
+        <value>
+          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+            <baseGraphicData>
+              <texPath>Things/Weapons/HenryBigBoy</texPath>
+              <graphicClass>Graphic_Single</graphicClass>
+            </baseGraphicData>
+            <partsMounts>
+              <li>
+                <mountDef>MountTacDevice_Side</mountDef>
+                <offset>(0.28,0.002)</offset>
+                <scale>(0.75,0.75)</scale>
+                <adapterGraphic>
+                  <texPath>ModularParts/Adapters/Side</texPath>
+                  <graphicClass>Graphic_Single</graphicClass>
+                </adapterGraphic>
+                <layerOrder>2</layerOrder>
+              </li>
+            </partsMounts>
+          </li>
+        </value>
+      </li>
+    </operations>
+  </Operation>
+</Patch>
