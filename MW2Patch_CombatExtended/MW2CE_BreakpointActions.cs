@@ -63,6 +63,19 @@ namespace MW2Patch_CombatExtended {
 
             var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
             var newProp_FireModes = comp.GetCompProps_FireModes();
+            var compAmmo = thing.TryGetComp<CompAmmoUser>();
+
+            // Unload the main gun's rounds that no longer fit, while the comps still have the old settings.
+            if (compAmmo != null && newProp_AmmoUser != null) {
+                if (usingUB) {
+                    compUB.mainGunMagCount = UnloadExcessRounds(compAmmo, compUB.CompPropsAmmo, newProp_AmmoUser, compUB.mainGunLoadedAmmo, compUB.mainGunMagCount);
+                    if (compUB.mainGunMagCount == 0 && !CanUseAmmo(newProp_AmmoUser, compUB.mainGunLoadedAmmo)) {
+                        compUB.mainGunLoadedAmmo = newProp_AmmoUser.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
+                    }
+                } else {
+                    compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, compAmmo.Props, newProp_AmmoUser, compAmmo.CurrentAmmo, compAmmo.CurMagCount);
+                }
+            }
 
             //CompUnderBarrel
             if (compUB != null) {
@@ -74,16 +87,16 @@ namespace MW2Patch_CombatExtended {
 
             //CompAmmoUser
             if (newProp_AmmoUser != null) {
-                var compAmmo = thing.TryGetComp<CompAmmoUser>();
                 if (compAmmo != null) {
                     var activeProp = usingUB ? newProp_UnderBarrel.propsUnderBarrel : newProp_AmmoUser;
                     compAmmo.props = activeProp;
                     // Clear only ammo that no longer fits. Initialize fills in the first type of the ammo set.
-                    if (!CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
+                    // Rounds that could not be unloaded keep their type.
+                    if (compAmmo.CurMagCount == 0 && !CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
                         compAmmo.CurrentAmmo = null;
                     }
                     if (!CanUseAmmo(activeProp, compAmmo.SelectedAmmo)) {
-                        compAmmo.SelectedAmmo = null;
+                        compAmmo.SelectedAmmo = CanUseAmmo(activeProp, compAmmo.CurrentAmmo) ? null : activeProp.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
                     }
                     compAmmo.Initialize(activeProp);
                 }
@@ -182,6 +195,29 @@ namespace MW2Patch_CombatExtended {
             if (compUB.UnderBarrelMagCount == 0) {
                 compUB.UnderBarrelLoadedAmmo = null;
             }
+        }
+        /// <summary>
+        /// Returns the main gun's rounds that do not fit the new settings to the holder's inventory.
+        /// The result is the number of rounds that stay loaded. Without a holder CE cannot unload, so all of them stay.
+        /// </summary>
+        static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProp, CompProperties_AmmoUser newProp, AmmoDef ammo, int count) {
+            var fitting = CanUseAmmo(newProp, ammo) ? Math.Min(count, newProp.magazineSize) : 0;
+            if (fitting == count || ammo == null) {
+                return fitting;
+            }
+
+            // TryUnload empties the whole magazine, so give it only the excess rounds.
+            var activeProp = compAmmo.props;
+            var activeAmmo = compAmmo.CurrentAmmo;
+            var activeCount = compAmmo.CurMagCount;
+            compAmmo.props = oldProp;
+            compAmmo.CurrentAmmo = ammo;
+            compAmmo.CurMagCount = count - fitting;
+            var unloaded = compAmmo.TryUnload(true);
+            compAmmo.props = activeProp;
+            compAmmo.CurrentAmmo = activeAmmo;
+            compAmmo.CurMagCount = activeCount;
+            return unloaded ? fitting : count;
         }
         // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
         static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
