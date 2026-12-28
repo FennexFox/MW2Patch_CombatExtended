@@ -69,6 +69,23 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_Magazine), nameof(StatWorker_Magazine.GetExplanationUnfinalized)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_MagazinetExplanation), null));
+
+            foreach (var name in CaliberStatMethods) {
+                /*    from line 437-441
+                 * 
+                 *  static readonly string[] CaliberStatMethods = {
+                 *      nameof(StatWorker_Caliber.ShouldShowFor),
+                 *      nameof(StatWorker_Caliber.GetExplanationUnfinalized),
+                 *      nameof(StatWorker_Caliber.GetStatDrawEntryLabel)
+                 *  };
+                 */
+                harmony.Patch(
+                    AccessTools.Method(typeof(StatWorker_Caliber), name),
+                    transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_CaliberStat), null));
+            }
+            harmony.Patch(
+                AccessTools.Method(typeof(StatWorker_Caliber), nameof(StatWorker_Caliber.GetInfoCardHyperlinks)),
+                postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_CaliberHyperlinks), null));
             harmony.Patch(
                 AccessTools.Method(typeof(Verb_LaunchProjectileCE), nameof(Verb_LaunchProjectileCE.TryCastShot)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_LaunchProjectileCE), null));
@@ -425,6 +442,50 @@ namespace MW2Patch_CombatExtended {
             }
             DebugLogMessage("[MW2_CE] Transpiler_MagazineStatLabel done");
             return instructionList;
+        }
+        static readonly string[] CaliberStatMethods = {
+            nameof(StatWorker_Caliber.ShouldShowFor),
+            nameof(StatWorker_Caliber.GetExplanationUnfinalized),
+            nameof(StatWorker_Caliber.GetStatDrawEntryLabel)
+        };
+        /// <summary>
+        /// GunDef(req)?.GetCompProperties&lt;CompProperties_AmmoUser&gt;()?.ammoSet
+        ///         |
+        ///         V
+        /// GetAmmoSetForCaliberStat(GunDef(req)?.GetCompProperties&lt;CompProperties_AmmoUser&gt;()?.ammoSet, req)
+        /// </summary>
+        static IEnumerable<CodeInstruction> Transpiler_CaliberStat(IEnumerable<CodeInstruction> instructions, MethodBase original) {
+            int patchCount = 0;
+            var targetInfo = AccessTools.Field(typeof(CompProperties_AmmoUser), nameof(CompProperties_AmmoUser.ammoSet));
+            // Argument 0 is the instance.
+            var requestIndex = 1 + Array.FindIndex(original.GetParameters(), t => t.ParameterType == typeof(StatRequest));
+            foreach (var instruction in instructions) {
+                yield return instruction;
+                if (instruction.LoadsField(targetInfo)) {
+                    yield return new CodeInstruction(OpCodes.Ldarg_S, (byte)requestIndex);
+                    yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(MW2Patch_CombatExtended), nameof(GetAmmoSetForCaliberStat)));
+                    patchCount++;
+                }
+            }
+            if (patchCount != 1) {
+                Log.Error("[MW2_CE]patch failed : Transpiler_CaliberStat (" + original.Name + ", patchCount:" + patchCount + ")");
+            }
+        }
+        static IEnumerable<Dialog_InfoCard.Hyperlink> Postfix_CaliberHyperlinks(IEnumerable<Dialog_InfoCard.Hyperlink> __result, StatRequest statRequest) {
+            var defaultSet = (statRequest.Def as ThingDef)?.GetCompProperties<CompProperties_AmmoUser>()?.ammoSet;
+            var ammoSet = GetAmmoSetForCaliberStat(defaultSet, statRequest);
+            if (ammoSet == defaultSet) {
+                return __result;
+            }
+            return AmmoUtility.IsAmmoSystemActive(ammoSet)
+                ? ammoSet.ammoTypes.Select(t => new Dialog_InfoCard.Hyperlink(t.ammo))
+                : Enumerable.Empty<Dialog_InfoCard.Hyperlink>();
+        }
+        /// <summary>
+        /// The ammo set of the main gun with its parts, whichever barrel is selected.
+        /// </summary>
+        public static AmmoSetDef GetAmmoSetForCaliberStat(AmmoSetDef defaultValue, StatRequest req) {
+            return req.Thing?.TryGetComp<CompModularWeapon>()?.GetCompProps_AmmoUser()?.ammoSet ?? defaultValue;
         }
         public static float GetMagSizeForStatLabel(int defaultValue, StatRequest req) {
             if (req.HasThing) {
