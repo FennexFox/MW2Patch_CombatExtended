@@ -144,7 +144,7 @@ namespace MW2Patch_CombatExtended {
             if (CE_StatDefOf.BurstShotCount.parts == null) {
                 CE_StatDefOf.BurstShotCount.parts = new List<StatPart>();
             }
-            CE_StatDefOf.BurstShotCount.parts.Add(new StatPart_BurstShotCount { parentStat = CE_StatDefOf.BurstShotCount });
+            CE_StatDefOf.BurstShotCount.parts.Add(new StatPart_BurstShotCount_MW2CE { parentStat = CE_StatDefOf.BurstShotCount });
             MW2Mod.lessIsBetter.AddRange(new string[] {
                 CE_StatDefOf.Bulk.label.CapitalizeFirst(),
                 CE_StatDefOf.Recoil.label.CapitalizeFirst(),
