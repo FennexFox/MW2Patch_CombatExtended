@@ -61,8 +61,8 @@
               <li>
                 <mountDef>MountUnderbarrel_AK</mountDef>
                 <offset>(0.15,-0.03)</offset>
-                <scale>(0.75,0.75)</scale>
-                <layerOrder>-1</layerOrder>
+                <scale>(1,1)</scale>
+                <layerOrder>1</layerOrder>
               </li>
             </partsMounts>
           </li>

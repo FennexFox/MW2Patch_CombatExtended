@@ -10,6 +10,8 @@
       <li>
         <mountDef>MountUnderbarrel_Mid</mountDef>
         <offset>(0, -0.01)</offset>
+        <scale>(0.75, 0.75)</scale>
+        <layerOrder>-2</layerOrder>
         <adapterGraphic>
           <texPath>ModularParts/Adapters/Downward</texPath>
           <graphicClass>Graphic_Single</graphicClass>
