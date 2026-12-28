@@ -10,7 +10,7 @@ namespace MW2Patch_CombatExtended {
     /// This adds the change that the attached parts make to the reload time of the main magazine.
     /// While a second barrel or mode is selected, the stat is that barrel's own reload time instead.
     /// </summary>
-    public class StatPart_ReloadTime : StatPart {
+    public class StatPart_ReloadTime_MW2CE : StatPart {
         public override void TransformValue(StatRequest req, ref float val) {
             var compMW = req.Thing?.TryGetComp<CompModularWeapon>();
             if (compMW == null) {

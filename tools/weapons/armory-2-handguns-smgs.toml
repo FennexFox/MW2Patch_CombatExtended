@@ -7,8 +7,8 @@ texture = "Things/Weapons/Deagle44"
 draw_size = 0.75
 type = "handgun"
 note = "The sprite shows a ported barrel, so there is no muzzle slot."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.05, 0.115] }
-side = { at = [0.14, 0.03] }
+sight = { mount = "MountSight_Short", at = [0.17, 0.1], scale = 0.75 }
+underbarrel = { mount = "MountUnderbarrel_Pistol", adapter = "Downward_Short", at = [0.17, 0.003] }
 
 [[weapon]]
 def = "CE_Gun_FNFiveSeven"
@@ -18,9 +18,9 @@ draw_size = 0.75
 type = "handgun"
 scale = 0.75
 note = "Parts are drawn at 0.75 because the pistol covers less than half of its texture."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.06, 0.035] }
-muzzle = { mount = "MountMuzzle_Pistol", at = [0.2, 0.01] }
-side = { at = [0.1, -0.03] }
+sight = { mount = "MountSight_Micro", at = [-0.09, 0.02] }
+muzzle = { mount = "MountMuzzle_Pistol", at = [0.232, 0.01], layer = -1 }
+underbarrel = { mount = "MountUnderbarrel_Pistol", at = [0.13, -0.084] }
 
 [[weapon]]
 def = "CE_Gun_Jericho"
@@ -28,9 +28,9 @@ folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/Jericho"
 draw_size = 0.82
 type = "handgun"
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.02, 0.085] }
-muzzle = { mount = "MountMuzzle_Pistol", at = [0.215, 0.04] }
-side = { at = [0.12, 0.008] }
+sight = { mount = "MountSight_Micro", at = [-0.055, 0.071], scale = 0.75 }
+muzzle = { mount = "MountMuzzle_Pistol", at = [0.256, 0.04], scale = 0.75, layer = -1 }
+underbarrel = { mount = "MountUnderbarrel_Pistol", adapter = "Downward_Short", at = [0.15, -0.019], scale = 0.75 }
 
 [[weapon]]
 def = "CE_Gun_KelTecCPThirtyThree"
@@ -39,7 +39,7 @@ texture = "Things/Weapons/KelTecCP33"
 draw_size = 0.85
 type = "handgun"
 note = "The sprite already shows a red dot sight, so there is no sight slot."
-muzzle = { mount = "MountMuzzle_Pistol", at = [0.23, 0.002] }
+muzzle = { mount = "MountMuzzle_Pistol", at = [0.266, 0.002], scale = 0.75, layer = -1 }
 side = { at = [0.12, -0.013] }
 
 [[weapon]]
@@ -48,10 +48,10 @@ folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/TaurusJudge"
 draw_size = 0.92
 type = "handgun"
-note = "No underbarrel slot: the revolver has no rail below the barrel."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.02, 0.153] }
+note = "The side device sits below the barrel, so that it does not cover the cylinder."
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.02, 0.145] }
 muzzle = { mount = "MountMuzzle_Revolver", at = [0.2, 0.12] }
-side = { at = [0.09, 0.09] }
+side = { mount = "MountTacDevice_Under", adapter = "Downward_Short", at = [0.14, 0.05], layer = -2 }
 
 [[weapon]]
 def = "CE_Gun_MicroUzi"
@@ -61,7 +61,7 @@ draw_size = 0.85
 type = "handgun"
 scale = 0.75
 note = "Parts are drawn at 0.75 because the weapon covers less than half of its texture."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [0.04, 0.075] }
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.01, 0.057] }
 muzzle = { mount = "MountMuzzle_Pistol", at = [0.25, 0.008] }
 side = { at = [0.13, 0.008] }
 
@@ -71,7 +71,7 @@ folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/Uzi"
 draw_size = 0.8
 type = "long"
-sight = { mount = "MountSight_Short", adapter = "Upward", at = [0.03, 0.06] }
+sight = { mount = "MountSight_Short", adapter = "Upward", at = [-0.06, 0.047] }
 muzzle = { mount = "MountMuzzle_Pistol", at = [0.455, 0.0] }
 side = { at = [0.25, -0.015] }
 underbarrel = { mount = "MountUnderbarrel_Short", adapter = "Downward_Short", at = [0.25, -0.052] }
@@ -84,7 +84,7 @@ draw_size = 1.15
 type = "long"
 note = "The sprite already shows the built-in sight and molded grips, so there is no sight or underbarrel slot."
 muzzle = { mount = "MountMuzzle_Pistol", at = [0.31, -0.03] }
-side = { at = [0.18, -0.023] }
+side = { adapter = "", at = [0.165, 0.052] }
 
 [[weapon]]
 def = "CE_Gun_AmericanOneEighty"
@@ -93,6 +93,6 @@ texture = "Things/Weapons/American-180"
 draw_size = 1.15
 type = "long"
 note = "The pan magazine leaves room for a micro sight behind it only. The foregrip takes the underside."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.11, 0.035] }
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [-0.11, 0.047] }
 muzzle = { mount = "MountMuzzle_Pistol", at = [0.455, 0.0] }
 side = { at = [0.17, -0.02] }

@@ -35,12 +35,8 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(0,0.17)</offset>
+                <offset>(-0.03,0.15)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Upward</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
@@ -60,10 +56,9 @@
                 <layerOrder>2</layerOrder>
               </li>
               <li>
-                <mountDef>MountUnderbarrel_AK</mountDef>
+                <mountDef>MountUnderbarrel_AKRail</mountDef>
                 <offset>(0.12,0.03)</offset>
-                <scale>(0.75,0.75)</scale>
-                <layerOrder>-1</layerOrder>
+                <layerOrder>1</layerOrder>
               </li>
             </partsMounts>
           </li>

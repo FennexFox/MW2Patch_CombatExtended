@@ -42,7 +42,7 @@ folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/FightLiteMCR"
 type = "long"
 note = "Like the MW2 LMG, machine guns have no muzzle slot. The native bipod folds below the handguard, so there is no underbarrel slot."
-sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.075, 0.065] }
+sight = { mount = "MountSight_Mid", at = [-0.075, 0.043] }
 side = { at = [0.115, 0.008] }
 
 [[weapon]]

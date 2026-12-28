@@ -36,29 +36,21 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Micro</mountDef>
-                <offset>(-0.06,0.07)</offset>
+                <offset>(-0.09,0.038)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Upward_Short</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>1</layerOrder>
               </li>
               <li>
                 <mountDef>MountMuzzle_Pistol</mountDef>
-                <offset>(0.2,0.01)</offset>
+                <offset>(0.232,0.01)</offset>
                 <scale>(0.75,0.75)</scale>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
-                <mountDef>MountTacDevice_Side</mountDef>
-                <offset>(0.1,-0.03)</offset>
+                <mountDef>MountUnderbarrel_Pistol</mountDef>
+                <offset>(0.13,-0.084)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Side</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
-                <layerOrder>2</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
             </partsMounts>
           </li>

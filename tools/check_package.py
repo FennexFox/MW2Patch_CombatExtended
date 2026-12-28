@@ -28,20 +28,20 @@ BIPOD = "CombatExtended.CompProperties_BipodComp"
 UNDERBARREL = "CombatExtended.CompProperties_UnderBarrel"
 # CE components needed by the parts that each underbarrel mount accepts.
 MOUNT_COMPS = {"MountUnderbarrel_Mid": {BIPOD}, "MountUnderbarrel_Long": {BIPOD, UNDERBARREL},
-               "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}}
+               "MountUnderbarrel_AK": {BIPOD, UNDERBARREL}, "MountUnderbarrel_AKRail": {BIPOD, UNDERBARREL}}
 # MW2 parts that the upstream patch turns into CE launchers.
 LAUNCHERS = {"Underbarrel_UBGL_Frag"}
 # New mounts that must accept exactly the parts of another mount plus the listed ones.
-MOUNT_PARTS = {"MountUnderbarrel_AK": ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})}
+MOUNT_PARTS = {mount: ("MountUnderbarrel_Mid", {"Underbarrel_GP25"})
+               for mount in ("MountUnderbarrel_AK", "MountUnderbarrel_AKRail")}
 # CE ignores this factor when a weapon has a Recoil stat, so the package must rename it to Recoil.
 IGNORED_RECOIL = "CE_RangedWeapon_RecoilMultiplier"
 # Core definitions that this fork refers to.
 CORE_DEFS = {"Gun_AssaultRifle", "VisitorGift"}
 # Fixed variants that a retirement patch may take out of generation, and the rifles that replace them.
 RETIRED = {"CE_Gun_M16A4GL": "Gun_AssaultRifle", "CE_Gun_AKMGL": "CE_Gun_AKM"}
-# Disposable launchers, which stack in CE. Only these may change stackLimit, and only to 1.
-SINGLE_ITEMS = {"CE_DisposableRocketLauncher", "CE_ATFour"}
-STACK_COMP = "MW2Patch_CombatExtended.CompM72StackCompatibility"
+# Disposable launchers, which stack in CE. A modular weapon cannot stack, so they get no slots.
+DISPOSABLE = {"CE_DisposableRocketLauncher", "CE_ATFour"}
 # Weapons whose second CE barrel is a second magazine for the main barrel. Only these get the marker.
 SHARED_BARRELS = {"CE_Gun_KSG"}
 SHARED_BARREL = "MW2Patch_CombatExtended.SharedBarrelExtension"
@@ -308,8 +308,9 @@ def draw_size(node):
 def check_weapon(before, after, mounts, has_texture):
     """Yield every problem with one patched weapon."""
     name = before.findtext("defName")
-    single = name in SINGLE_ITEMS
-    allowed = {"graphicData", "comps", "modExtensions"} | ({"stackLimit"} if single else set())
+    if name in DISPOSABLE:
+        yield "is disposable and must keep stacking, so it cannot have slots"
+    allowed = {"graphicData", "comps", "modExtensions"}
     for tag in sorted({node.tag for node in (*before, *after)} - allowed):
         if canonical(before.find(tag)) != canonical(after.find(tag)):
             yield f"changes {tag}"
@@ -322,11 +323,6 @@ def check_weapon(before, after, mounts, has_texture):
     old, new = (node.findall("comps/li") for node in (before, after))
     if [canonical(c) for c in old] != [canonical(c) for c in new[:len(old)]]:
         yield "changes a native component"
-    if single and [node.text for node in after.findall("stackLimit")] != ["1"]:
-        yield f"has stack limit {after.findtext('stackLimit')}, but each modular weapon needs its own item"
-    stack_comps = sum(c.findtext("compClass") == STACK_COMP for c in new)
-    if stack_comps != single:
-        yield f"has {stack_comps} components that split old stacks instead of {int(single)}"
     if after.findtext("graphicData/graphicClass") != "ModularWeapons2.Graphic_UniqueByComp":
         yield "does not use the MW2 graphic class"
     if any(abs(a - 2 * b) > 0.001 for a, b in zip(draw_size(after), draw_size(before))):

@@ -36,12 +36,8 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Long</mountDef>
-                <offset>(0.03,0.147)</offset>
+                <offset>(0.03,0.116)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Upward</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>1</layerOrder>
               </li>
               <li>

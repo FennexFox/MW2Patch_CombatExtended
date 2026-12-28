@@ -5,7 +5,6 @@
          Never use the same relative path in two folders: only the file from the last one would load. -->
     <li>Common</li>
     <li IfModActive="CETeam.CombatExtendedAttachments">CEAttachments</li>
-    <li IfModActive="CETeam.CombatExtendedAttachments,CETeam.CombatExtendedArmory">CEAttachmentsOrArmory</li>
     <li IfModActive="CETeam.CombatExtendedGuns">CEGuns</li>
     <li IfModActive="CETeam.CombatExtendedGuns,CETeam.CombatExtendedArmory">CEGunsOrArmory</li>
     <li IfModActive="CETeam.CombatExtendedArmory">CEArmory</li>

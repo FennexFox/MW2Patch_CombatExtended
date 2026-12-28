@@ -36,13 +36,13 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Long</mountDef>
-                <offset>(-0.15,0.077)</offset>
+                <offset>(-0.15,0.065)</offset>
                 <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
                 </adapterGraphic>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>

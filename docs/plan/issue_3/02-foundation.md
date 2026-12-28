@@ -1,5 +1,7 @@
 # CE Armory foundation
 
+> **Changed on 2026-12-28:** the slot layout now follows the upstream repository, and the disposable launchers (M72, AT4) have no slots any more. `CompM72StackCompatibility` and the muzzle mount without a bayonet were removed. The text below describes the earlier state.
+
 Batch 0 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds Combat Extended Armory as a third optional add-on, prepares the tools for the later batches, and supports two weapons: the AK-12 and the AK-74 with GP-25.
 
 The foundation passed its in-game checks on 2026-12-26, and nothing had to be changed. See [In-game results](#in-game-results). The sections before that come from the definitions, the decompiled assemblies and the static checks.

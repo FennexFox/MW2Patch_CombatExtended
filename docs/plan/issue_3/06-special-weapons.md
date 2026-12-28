@@ -1,5 +1,7 @@
 # CE Armory special weapons
 
+> **Changed on 2026-12-28:** the slot layout now follows the upstream repository, and the disposable launchers (M72, AT4) have no slots any more. `CompM72StackCompatibility` and the muzzle mount without a bayonet were removed. The text below describes the earlier state.
+
 Batch 4 of the [CE Armory plan](01-ce-armory-plan.md) for [issue #3](https://github.com/FennexFox/MW2Patch_CombatExtended/issues/3). It adds workbench slots to the BAR, AT4, Carl Gustaf, LAS-40C and Kord. It also records why the hand mortar and the wall gun get none. No part, artwork or balance value was added.
 
 All five weapons were tested in the game and passed. One small defect in the stack handling was found and fixed. See [In-game results](#in-game-results). The sections before that come from the definitions, the decompiled assemblies, the static checks and a test program that runs the code outside the game.

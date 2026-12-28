@@ -35,13 +35,9 @@
             </baseGraphicData>
             <partsMounts>
               <li>
-                <mountDef>MountSight_Long</mountDef>
-                <offset>(-0.03,0.059)</offset>
+                <mountDef>MountSight_BoltAction</mountDef>
+                <offset>(-0.06,0.016)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Upward</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>1</layerOrder>
               </li>
               <li>

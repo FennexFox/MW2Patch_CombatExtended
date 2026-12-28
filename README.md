@@ -7,9 +7,13 @@ This is an unofficial fork of [kaitorisenkou's patch](https://github.com/kaitori
 
 ## RimWorld 1.7
 
-Phase 1 adds workbench mounts to the CE grenade launcher, disposable rocket launcher, and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, PKM, RPG-7, Milkor MGL, flintlock pistol, flamethrower, and the charge pistol, shotgun, SMG, sniper rifle, LMG, and anti-materiel rifle. The flintlock blunderbuss and musket have no slots because no MW2 part suits them. The CE Guns AKM also accepts a GP-25 grenade launcher part. Each weapon keeps its original sprite and CE weapon definition.
+Phase 1 adds workbench mounts to the CE grenade launcher and flare gun. Enabling Combat Extended Attachments adds the AKM-GL, M16A4-GL, KSG, LeMat, Double Badger, Savage 2400, and TP-82. Enabling Combat Extended Guns adds the AKM, AKMS-U, SIG MCX, FN FAL, Mini-14, SKS, SVD, Hecate II, PTRS, Winchester 94, USAS-12, S&W Governor, M249, M60, RPD, PKM, RPG-7, Milkor MGL, flintlock pistol, flamethrower, and the charge pistol, shotgun, SMG, sniper rifle, LMG, and anti-materiel rifle. The flintlock blunderbuss and musket have no slots because no MW2 part suits them. The CE Guns AKM also accepts a GP-25 grenade launcher part. Each weapon keeps its original sprite and CE weapon definition.
 
-Enabling Combat Extended Armory adds the AK-12, AK-74 with its built-in GP-25, AKS-74U, AVB-7.62, M7, Tavor 7, SR-25, M1903 Springfield, M1917 Enfield, M1 Garand, Mosin-Nagant, MosqueFAL, Barrett M82A2, Henry Big Boy, Henry Side Gate, Winchester 1886, KS-23, sawed-off shotgun, Desert Eagle, Five-seveN, Jericho 941, KelTec CP33, Taurus Judge, Micro Uzi, Uzi, P90, American-180, Boys, DP-27, Lewis, Madsen, M250, MG 338, FightLite MCR, RPK-16, SRS, Tac-50, BAR, AT4, Carl Gustaf, LAS-40C, and Kord. The AK-12 also accepts the GP-25. The AT4 no longer stacks, because each launcher keeps its own parts. Stacks in existing saves become single launchers. The hand mortar and wall gun have no slots, like the flintlocks from CE Guns.
+Enabling Combat Extended Armory adds the AK-12, AK-74 with its built-in GP-25, AKS-74U, AVB-7.62, M7, Tavor 7, SR-25, M1903 Springfield, M1917 Enfield, M1 Garand, Mosin-Nagant, MosqueFAL, Barrett M82A2, Henry Big Boy, Henry Side Gate, Winchester 1886, KS-23, sawed-off shotgun, Desert Eagle, Five-seveN, Jericho 941, KelTec CP33, Taurus Judge, Micro Uzi, Uzi, P90, American-180, Boys, DP-27, Lewis, Madsen, M250, MG 338, FightLite MCR, RPK-16, SRS, Tac-50, BAR, Carl Gustaf, LAS-40C, and Kord. The AK-12 also accepts the GP-25. The hand mortar and wall gun have no slots, like the flintlocks from CE Guns.
+
+The disposable launchers, the M72 and the AT4, have no slots, so they stack as in CE. They had slots in `fork-0.4.0` and `fork-0.4.1`: parts that were fitted to them are lost when you load such a save. On all other weapons, fitted parts move to the new slots. Side lasers and flashlights on the S&W Governor, Taurus Judge, Desert Eagle, Five-seveN and Jericho become the versions that fit below the barrel.
+
+The slot layout is the same as in the [upstream repository](https://github.com/kaitorisenkou/MW2Patch_CombatExtended).
 
 Use the RimWorld 1.7 releases of Combat Extended, ModularWeapons 2 and Harmony. CE Attachments, CE Guns and CE Armory are independent of each other, and the patches for each load only when that add-on is enabled. All three keep the weapon definitions they use on RimWorld 1.7 in a `1.6` folder.
 
@@ -39,7 +43,7 @@ Weapon patches are generated from `tools/weapons.toml` and, for CE Armory, from 
 python tools/generate_weapons.py
 ```
 
-Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree. `CE_DisposableRocketLauncher.xml` is written by hand.
+Commit the tables together with the XML it writes. Run the script with `--check` to confirm that they agree.
 
 To try a weapon that is not part of the package, put its entry without `folder` into a table of its own. These commands write its patch to a separate folder and draw it. `tools/pilots` contains examples for Vanilla Weapons Expanded and Rimsenal - Augmented Vanilla Pack, which this fork does not support.
 
@@ -129,7 +133,7 @@ After packaging, check the ZIP against the upstream archive and the installed mo
 python tools/check_package.py artifacts/MW2_CE-1.7.zip
 ```
 
-The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. If an add-on is not listed, the script skips its combinations and says so. Run all eight before a release. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that still stack, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
+The script applies this fork's weapon patches to the installed definitions with CE alone and with every combination of the three add-ons, which makes eight configurations. If an add-on is not listed, the script skips its combinations and says so. Run all eight before a release. It reports upstream files that are missing or changed, folders that load for the wrong add-ons, definitions that the package repeats or that an installed mod already has, files that hide each other, missing targets, mounts and textures, a wrong `drawSize`, NPC presets whose parts do not fit, incomplete or misplaced retirement of a fixed launcher rifle, part recoil factors that CE ignores or that differ from upstream, launcher parts that do not reduce recoil, disposable launchers that have slots, parts that do not follow a sprite drawn at an angle, and any change to native components or stats. It does not start the game, so it cannot check other upstream patches, inherited XML or C# behavior.
 
 ### Check attachment placement
 
