@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Underbarrel_GP25.label>GP-25 총열 하부 유탄발사기</Underbarrel_GP25.label>
+  <Underbarrel_GP25.description>AK 소총의 총열 아래에 장착하는 40mm 유탄발사기입니다. 무탄피 VOG-25 유탄을 발사합니다.</Underbarrel_GP25.description>
+  <Underbarrel_GP25.modExtensions.0.underBarrelProps.underBarrelLabel>유탄발사기로 전환</Underbarrel_GP25.modExtensions.0.underBarrelProps.underBarrelLabel>
+</LanguageData>
