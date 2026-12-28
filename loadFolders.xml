@@ -3,9 +3,11 @@
   <v1.5>
     <li>Common</li>
     <li IfModActive="CETeam.CombatExtendedGuns">CEGuns</li>
+    <li IfModActive="CETeam.CombatExtendedArmory">CEArmory</li>
   </v1.5>
   <v1.6>
     <li>Common</li>
     <li IfModActive="CETeam.CombatExtendedGuns">CEGuns</li>
+    <li IfModActive="CETeam.CombatExtendedArmory">CEArmory</li>
   </v1.6>
 </loadFolders>
