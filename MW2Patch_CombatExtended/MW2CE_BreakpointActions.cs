@@ -1,10 +1,12 @@
 ﻿using CombatExtended;
+using HarmonyLib;
 using ModularWeapons2;
 using RimWorld;
 using RimWorld.Planet;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using Verse;
 
@@ -250,10 +252,42 @@ namespace MW2Patch_CombatExtended {
             return result;
         }
         public static CompProperties_UnderBarrel GetCompProps_UnderBarrel(this CompModularWeapon compMW) {
-            var result =
-                compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps ??
-                compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null);
-            return result as CompProperties_UnderBarrel;
+            var partProp = compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps;
+            if (partProp != null) {
+                return partProp;
+            }
+            var baseProp = compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null) as CompProperties_UnderBarrel;
+            return ApplyPartsToSharedBarrel(compMW, baseProp);
+        }
+        static readonly MethodInfo shallowCopy = AccessTools.Method(typeof(object), "MemberwiseClone");
+        /// <summary>
+        /// CE's underbarrel can fire through the main barrel: with oneAmmoHolder it is another fire mode,
+        /// and with SharedBarrelExtension it is a second magazine. The parts must affect it too.
+        /// The result is a copy, so the ThingDef stays unchanged. Other underbarrels keep their own settings.
+        /// </summary>
+        static CompProperties_UnderBarrel ApplyPartsToSharedBarrel(CompModularWeapon compMW, CompProperties_UnderBarrel baseProp) {
+            if (baseProp?.verbPropsUnderBarrel == null ||
+                !(baseProp.oneAmmoHolder || compMW.parent.def.HasModExtension<SharedBarrelExtension>())) {
+                return baseProp;
+            }
+            // The same effects in the same order as CompModularWeapon.CalcVerbPropertiesForOverride.
+            var mounts = compMW.MountAdapters;
+            var offsets = compMW.AttachedParts
+                .Take(mounts.Count)
+                .Select((part, i) => (part != null ? part.effects : mounts[i].effectsWhenEmpty).verbPropsOffset)
+                .Where(t => t != null)
+                .OrderBy(t => t.priority)
+                .ToList();
+            if (offsets.Count == 0) {
+                return baseProp;
+            }
+            var verbProps = (VerbPropertiesCE)baseProp.verbPropsUnderBarrel.MemberwiseClone();
+            foreach (var i in offsets) {
+                i.AffectVerbProps(verbProps);
+            }
+            var result = (CompProperties_UnderBarrel)shallowCopy.Invoke(baseProp, null);
+            result.verbPropsUnderBarrel = verbProps;
+            return result;
         }
         public static BipodCategoryDef GetBipodCatDef(this CompModularWeapon compMW) {
             var thing = compMW.parent;
