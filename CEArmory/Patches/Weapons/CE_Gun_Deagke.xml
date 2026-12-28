@@ -35,7 +35,7 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Short</mountDef>
-                <offset>(0.1,0.146)</offset>
+                <offset>(0.17,0.146)</offset>
                 <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward</texPath>
