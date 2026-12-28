@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Muzzle_PistolSuppressor.effects.tools.muzzle.label>총구</Muzzle_PistolSuppressor.effects.tools.muzzle.label>
+  <Muzzle_PistolComp.effects.tools.muzzle.label>총구</Muzzle_PistolComp.effects.tools.muzzle.label>
+  <Muzzle_ARSuppressor.effects.tools.muzzle.label>총구</Muzzle_ARSuppressor.effects.tools.muzzle.label>
+  <Muzzle_ARMuzzleBreak.effects.tools.muzzle.label>총구</Muzzle_ARMuzzleBreak.effects.tools.muzzle.label>
+  <Muzzle_ShotgunSuppressor.effects.tools.muzzle.label>총구</Muzzle_ShotgunSuppressor.effects.tools.muzzle.label>
+  <Muzzle_ShotgunComp.effects.tools.muzzle.label>총구</Muzzle_ShotgunComp.effects.tools.muzzle.label>
+  <Underbarrel_UBShotgun.modExtensions.0.underBarrelProps.underBarrelLabel>산탄총으로 전환</Underbarrel_UBShotgun.modExtensions.0.underBarrelProps.underBarrelLabel>
+  <Underbarrel_UBGL_Frag.modExtensions.0.underBarrelProps.underBarrelLabel>유탄발사기로 전환</Underbarrel_UBGL_Frag.modExtensions.0.underBarrelProps.underBarrelLabel>
+  <Barrel_MAC_Carbine.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MAC_Carbine.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MAC_Full.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MAC_Full.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MAC_Marksman.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MAC_Marksman.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MBR_Short.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MBR_Short.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MBR_Normal.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MBR_Normal.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MBR_Long.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MBR_Long.effects.additionalAdapters.2.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MHR_Short.effects.additionalAdapters.0.effectsWhenEmpty.tools.barrel.label>총열</Barrel_MHR_Short.effects.additionalAdapters.0.effectsWhenEmpty.tools.barrel.label>
+  <Barrel_MHR_Short.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MHR_Short.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>
+  <Barrel_MHR_Sawed.effects.additionalAdapters.0.effectsWhenEmpty.tools.barrel.label>총열</Barrel_MHR_Sawed.effects.additionalAdapters.0.effectsWhenEmpty.tools.barrel.label>
+  <Barrel_MHR_Sawed.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>총구</Barrel_MHR_Sawed.effects.additionalAdapters.0.effectsWhenEmpty.tools.muzzle.label>
+</LanguageData>
