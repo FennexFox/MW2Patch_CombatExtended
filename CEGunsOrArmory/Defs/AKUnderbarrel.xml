@@ -10,10 +10,32 @@
       <li>
         <mountDef>MountUnderbarrel_Mid</mountDef>
         <offset>(0, -0.01)</offset>
+        <scale>(0.75, 0.75)</scale>
+        <layerOrder>-2</layerOrder>
         <adapterGraphic>
           <texPath>ModularParts/Adapters/Downward</texPath>
           <graphicClass>Graphic_Single</graphicClass>
         </adapterGraphic>
+      </li>
+    </canAdaptAs>
+  </ModularWeapons2.ModularPartsMountDef>
+
+  <!-- For AKs that already have a lower rail. Same parts as MountUnderbarrel_AK, but grips and bipods need no adapter. -->
+  <ModularWeapons2.ModularPartsMountDef>
+    <defName>MountUnderbarrel_AKRail</defName>
+    <label>underbarrel</label>
+    <labelShort>under- barrel</labelShort>
+    <allowEmpty>true</allowEmpty>
+    <canAdaptAs>
+      <!-- Keep this entry first. MW2 also applies the scale of the entries before the matching one. -->
+      <li>
+        <mountDef>MountUnderbarrel_AK</mountDef>
+        <allowMoreAdapter>false</allowMoreAdapter>
+      </li>
+      <li>
+        <mountDef>MountUnderbarrel_Mid</mountDef>
+        <offset>(0, -0.01)</offset>
+        <scale>(0.75, 0.75)</scale>
       </li>
     </canAdaptAs>
   </ModularWeapons2.ModularPartsMountDef>

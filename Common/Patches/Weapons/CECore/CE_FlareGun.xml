@@ -36,12 +36,12 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Micro</mountDef>
-                <offset>(0.02,0.218)</offset>
+                <offset>(0.02,0.21)</offset>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward_Short</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
                 </adapterGraphic>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>

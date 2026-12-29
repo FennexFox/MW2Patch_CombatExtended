@@ -36,13 +36,13 @@
             <partsMounts>
               <li>
                 <mountDef>MountSight_Micro</mountDef>
-                <offset>(0.04,0.11)</offset>
+                <offset>(-0.01,0.092)</offset>
                 <scale>(0.75,0.75)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Upward_Short</texPath>
                   <graphicClass>Graphic_Single</graphicClass>
                 </adapterGraphic>
-                <layerOrder>1</layerOrder>
+                <layerOrder>-1</layerOrder>
               </li>
               <li>
                 <mountDef>MountMuzzle_Pistol</mountDef>

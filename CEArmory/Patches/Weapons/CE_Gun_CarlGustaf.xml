@@ -36,8 +36,8 @@
             <partsMounts>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
-                <offset>(0.1,0.01)</offset>
-                <scale>(0.75,0.75)</scale>
+                <offset>(0.1,-0.005)</offset>
+                <scale>(1.1,1.1)</scale>
                 <adapterGraphic>
                   <texPath>ModularParts/Adapters/Side</texPath>
                   <graphicClass>Graphic_Single</graphicClass>

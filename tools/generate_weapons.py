@@ -33,19 +33,21 @@ BIPOD_COMP = """<li Class="CombatExtended.CompProperties_BipodComp">
 # CE components needed by the parts that each underbarrel mount accepts.
 UNDERBARREL_COMPS = {"MountUnderbarrel_Short": [], "MountUnderbarrel_Mid": BIPOD_COMP,
                      "MountUnderbarrel_Long": UNDERBARREL_COMP + BIPOD_COMP,
-                     "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP}
+                     "MountUnderbarrel_AK": UNDERBARREL_COMP + BIPOD_COMP,
+                     "MountUnderbarrel_AKRail": UNDERBARREL_COMP + BIPOD_COMP,
+                     "MountUnderbarrel_Pistol": []}
+# The definitions of these mounts supply the rail, so a slot must not add one.
+OWN_RAIL = {"MountUnderbarrel_AK", "MountUnderbarrel_AKRail"}
+# The adapter of this mount can be left out, for a sprite that already has a rail.
+OPTIONAL_ADAPTER = {"MountUnderbarrel_Pistol"}
 WEAPON_KEYS = {"def", "name", "folder", "file", "texture", "draw_size", "type", "scale", "note", "sight", "muzzle", "side",
-               "underbarrel", "stock", "rotation", "single_item", "shared_barrel"}
-SLOT_KEYS = {"sight": {"mount", "adapter", "at"}, "muzzle": {"mount", "at"}, "side": {"at"},
-             "underbarrel": {"mount", "adapter", "at"}, "stock": {"mount", "at"}}
-
+               "underbarrel", "stock", "rotation", "shared_barrel"}
+SLOT_KEYS = {slot: keys | {"at", "scale", "layer"} for slot, keys in {
+    "sight": {"mount", "adapter"}, "muzzle": {"mount"}, "side": {"mount", "adapter"},
+    "underbarrel": {"mount", "adapter"}, "stock": {"mount"}}.items()}
 
 # Slots whose position does not depend on the height of a rail, so they can be rotated.
 ROTATED_SLOTS = {"muzzle", "side"}
-# Splits stacks from older saves, because each modular weapon stores its own parts.
-STACK_COMP = """<li>
-  <compClass>MW2Patch_CombatExtended.CompM72StackCompatibility</compClass>
-</li>""".splitlines()
 
 
 def number(value):
@@ -77,24 +79,31 @@ def patch_xml(weapon, table):
     if rotation and (fixed := (SLOT_KEYS.keys() - ROTATED_SLOTS) & weapon.keys()):
         raise ValueError("rotation does not support these slots: " + ", ".join(sorted(fixed)))
     mounts = []
+
+    def add(slot, mount, x, y, adapter, layer, angle=0):
+        nonlocal mounts
+        mounts += mount_xml(mount, x, y, slot.get("scale", scale), adapter, slot.get("layer", layer), angle)
+
     if sight := weapon.get("sight"):
         adapter = sight.get("adapter")
         x, rail = sight["at"]
-        mounts += mount_xml(sight["mount"], x, rail + ADAPTER_HEIGHT[adapter] * scale, scale, adapter, 1)
+        # An added rail is drawn behind the weapon, so that it seems to be fixed to it.
+        add(sight, sight["mount"], x, rail + ADAPTER_HEIGHT[adapter] * sight.get("scale", scale), adapter,
+            -1 if adapter else 1)
     if muzzle := weapon.get("muzzle"):
-        mounts += mount_xml(muzzle["mount"], *muzzle["at"], scale, None, 1, rotation)
+        add(muzzle, muzzle["mount"], *muzzle["at"], None, 1, rotation)
     if side := weapon.get("side"):
-        mounts += mount_xml("MountTacDevice_Side", *side["at"], scale, "Side", 2, rotation)
+        add(side, side.get("mount", "MountTacDevice_Side"), *side["at"], side.get("adapter", "Side"), 2, rotation)
     comps = []
     if under := weapon.get("underbarrel"):
         x, rail = under["at"]
         comps = UNDERBARREL_COMPS[under["mount"]]
         adapter = under.get("adapter")
-        if (adapter is None) != (under["mount"] == "MountUnderbarrel_AK"):
-            raise ValueError("every underbarrel mount except MountUnderbarrel_AK needs an adapter")
-        mounts += mount_xml(under["mount"], x, rail - RAIL_DEPTH[adapter] * scale, scale, adapter, -1)
+        if under["mount"] not in OPTIONAL_ADAPTER and (adapter is None) != (under["mount"] in OWN_RAIL):
+            raise ValueError(f"{under['mount']} {'needs an' if adapter is None else 'does not take an'} adapter")
+        add(under, under["mount"], x, rail - RAIL_DEPTH[adapter] * under.get("scale", scale), adapter, -1)
     if stock := weapon.get("stock"):
-        mounts += mount_xml(stock["mount"], *stock["at"], scale, None, -1)
+        add(stock, stock["mount"], *stock["at"], None, -1)
     if not mounts:
         raise ValueError("no slots")
     note = weapon.get("note", "")
@@ -106,15 +115,6 @@ def patch_xml(weapon, table):
     draw_size = number(weapon.get("draw_size", 1) * 2)
     mounts = "\n".join(" " * 14 + line for line in mounts)
     comps = "".join("\n" + " " * 10 + line for line in comps)
-    single = weapon.get("single_item", False)
-    stack_comp = "".join(" " * 10 + line + "\n" for line in STACK_COMP) if single else ""
-    stack_limit = f"""      <li Class="PatchOperationReplace">
-        <xpath>{target}/stackLimit</xpath>
-        <value>
-          <stackLimit>1</stackLimit>
-        </value>
-      </li>
-""" if single else ""
     # A definition that inherits from the weapon would also inherit the doubled size. One that sets its own
     # size or takes over the whole graphicData entry needs no correction.
     variants = f"""/Defs/ThingDef[@ParentName="{weapon['name']}"]/graphicData[not(drawSize) and not(@Inherit="False")]""" \
@@ -141,7 +141,7 @@ def patch_xml(weapon, table):
 <Patch>
 {comment}  <Operation Class="PatchOperationSequence">
     <operations>
-{stack_limit}      <li Class="PatchOperationReplace">
+      <li Class="PatchOperationReplace">
         <xpath>{target}/graphicData/graphicClass</xpath>
         <value>
           <graphicClass>ModularWeapons2.Graphic_UniqueByComp</graphicClass>
@@ -165,7 +165,7 @@ def patch_xml(weapon, table):
       <li Class="PatchOperationAdd">
         <xpath>{target}/comps</xpath>
         <value>
-{stack_comp}          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
+          <li Class="ModularWeapons2.CompProperties_ModularWeapon">
             <baseGraphicData>
               <texPath>{escape(weapon["texture"])}</texPath>
               <graphicClass>Graphic_Single</graphicClass>

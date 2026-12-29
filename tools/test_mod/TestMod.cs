@@ -43,7 +43,7 @@ public static class WeaponTest
     {
         typeof(CompAmmoUser), typeof(CompFireModes), typeof(CompEquippable), typeof(CompForbiddable), typeof(CompQuality),
         typeof(CompArt), typeof(CompBiocodable), typeof(CompStyleable), typeof(CompColorable), typeof(CompModularWeapon),
-        typeof(BipodComp), typeof(CompUnderBarrel), typeof(CompM72StackCompatibility),
+        typeof(BipodComp), typeof(CompUnderBarrel),
     };
     private static readonly string Folder = GenFilePaths.SaveDataFolderPath;
     private static readonly StreamWriter Output = new(Path.Combine(Folder, "results.partial.txt")) { AutoFlush = true };

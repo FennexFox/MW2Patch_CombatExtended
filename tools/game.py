@@ -24,7 +24,8 @@ CACHES = ("ShaderCache", "TextureCache", "HardwareProfile")
 # The game writes Player.log next to the player's saves even with another save folder, so turn that log
 # off. The same text goes to stdout. A crash dialog would keep the process alive until the time limit.
 SWITCHES = ("-NoFileLog", "-NoCrashDialog")
-PREFS = {"volumeMaster": "0", "screenWidth": "1280", "screenHeight": "720", "fullscreen": "False",
+# A smaller window makes the game log an error on a display that is scaled to 150% or more.
+PREFS = {"volumeMaster": "0", "screenWidth": "1920", "screenHeight": "1080", "fullscreen": "False",
          "runInBackground": "True", "devMode": "False", "resetModsConfigOnCrash": "False",
          "pauseOnError": "False", "langFolderName": "English"}
 

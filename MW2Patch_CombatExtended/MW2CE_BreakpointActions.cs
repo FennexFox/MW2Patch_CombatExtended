@@ -12,12 +12,6 @@ using Verse;
 
 namespace MW2Patch_CombatExtended {
     public static class MW2CE_BreakpointActions {
-        private static readonly AccessTools.FieldRef<CompFireModes, Verb> CachedFireModeVerb =
-            AccessTools.FieldRefAccess<CompFireModes, Verb>("verbInt");
-        private static readonly AccessTools.FieldRef<CompAmmoUser, AmmoDef> StoredCurrentAmmo =
-            AccessTools.FieldRefAccess<CompAmmoUser, AmmoDef>("currentAmmoInt");
-        private static readonly MethodInfo ShallowCopy = AccessTools.Method(typeof(object), "MemberwiseClone");
-
         public static void PostOpenGunsmith(Thing thing) {
             /* What to code here is:
              *   Unload magazine 
@@ -42,327 +36,192 @@ namespace MW2Patch_CombatExtended {
             }
         }
         public static void RefleshParts(CompModularWeapon comp) {
-            if (comp?.parent == null) {
-                return;
-            }
+            /* What to code here is:
+             *   Make following comp affected by CompModularWeapons;
+             *     BipodComp
+             *     CompFireModes
+             *     CompAmmoUser
+             *     CompUnderbarrel
+             *     
+             *   ** Done, need debug **
+             */
 
             var thing = comp.parent;
+
+            // While the underbarrel is selected, the ammo, fire mode and verb settings must stay those of the underbarrel.
+            // CompUnderBarrel gets the main gun's settings below and applies them when the player switches back.
+            var compUB = thing.TryGetComp<CompUnderBarrel>();
+            var newProp_UnderBarrel = comp.GetCompProps_UnderBarrel();
+            var oldProp_Launcher = compUB?.Props?.propsUnderBarrel;
+            if (oldProp_Launcher != null && oldProp_Launcher != newProp_UnderBarrel?.propsUnderBarrel) {
+                UnloadUnderBarrel(compUB);
+            }
+            var usingUB = compUB != null && compUB.usingUnderBarrel && newProp_UnderBarrel?.propsUnderBarrel != null;
+            if (usingUB) {
+                compUB.CompEq.PrimaryVerb.verbProps = newProp_UnderBarrel.verbPropsUnderBarrel;
+            }
+
+            var newProp_AmmoUser = comp.GetCompProps_AmmoUser();
+            var newProp_FireModes = comp.GetCompProps_FireModes();
             var compAmmo = thing.TryGetComp<CompAmmoUser>();
-            var compFireModes = thing.TryGetComp<CompFireModes>();
-            var compBipod = thing.TryGetComp<BipodComp>();
-            var compUnderBarrel = thing.TryGetComp<CompUnderBarrel>();
 
-            // MW2 has rebuilt the weapon's verbs, even when only an optic changed.
-            if (compFireModes != null) {
-                CachedFireModeVerb(compFireModes) = null;
-            }
-
-            var baseUnderBarrelProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_UnderBarrel) as CompProperties_UnderBarrel;
-            var underBarrelExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
-            var desiredUnderBarrelProps = underBarrelExtension?.underBarrelProps
-                ?? ApplyPartsToSharedBarrel(comp, baseUnderBarrelProps);
-            var secondaryAmmoProps = desiredUnderBarrelProps?.propsUnderBarrel;
-            // The launcher was removed or replaced. Unload it while CE still has its settings.
-            // A built-in second barrel keeps its ammo settings, so it stays loaded and selected.
-            if (compAmmo != null
-                && compUnderBarrel?.Props?.propsUnderBarrel != null
-                && !ReferenceEquals(compUnderBarrel.Props.propsUnderBarrel, secondaryAmmoProps)) {
-                compUnderBarrel._defVerbProps = null;
-                compUnderBarrel._compPropsFireModes = comp.GetCompProps_FireModes();
-                UnloadLauncher(compUnderBarrel, compAmmo);
-            }
-            var usingSecondary = compUnderBarrel?.usingUnderBarrel == true;
-            // An empty launcher must not pass its ammo type on to one of another caliber.
-            if (!usingSecondary && secondaryAmmoProps != null && compUnderBarrel?.UnderBarrelMagCount == 0
-                && !AmmoSetContains(secondaryAmmoProps, compUnderBarrel.UnderBarrelLoadedAmmo)) {
-                compUnderBarrel.UnderBarrelLoadedAmmo = null;
-            }
-
-            var baseAmmoProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_AmmoUser) as CompProperties_AmmoUser;
-            var desiredAmmoProps = comp.GetCompProps_AmmoUser();
-            var hasAmmoExtensions = desiredAmmoProps != null && !ReferenceEquals(desiredAmmoProps, baseAmmoProps);
-            var currentPrimaryAmmoProps = compUnderBarrel?._compPropsAmmo
-                ?? (usingSecondary ? baseAmmoProps : compAmmo?.props as CompProperties_AmmoUser);
-            var shouldRefreshAmmo = desiredAmmoProps != null
-                && (hasAmmoExtensions || !ReferenceEquals(currentPrimaryAmmoProps, baseAmmoProps));
-
-            if (shouldRefreshAmmo) {
-                if (compUnderBarrel != null) {
-                    compUnderBarrel._compPropsAmmo = desiredAmmoProps;
+            // Unload the main gun's rounds that no longer fit, while the comps still have the old settings.
+            if (compAmmo != null && newProp_AmmoUser != null) {
+                if (usingUB) {
+                    compUB.mainGunMagCount = UnloadExcessRounds(compAmmo, compUB.CompPropsAmmo, newProp_AmmoUser, compUB.mainGunLoadedAmmo, compUB.mainGunMagCount);
+                    if (compUB.mainGunMagCount == 0 && !CanUseAmmo(newProp_AmmoUser, compUB.mainGunLoadedAmmo)) {
+                        compUB.mainGunLoadedAmmo = newProp_AmmoUser.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
+                    }
+                } else {
+                    compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, compAmmo.Props, newProp_AmmoUser, compAmmo.CurrentAmmo, compAmmo.CurMagCount);
                 }
+            }
 
+            //CompUnderBarrel
+            if (compUB != null) {
+                compUB._defVerbProps = null;
+                compUB._compPropsAmmo = newProp_AmmoUser;
+                compUB._compPropsFireModes = newProp_FireModes;
+                compUB.props = newProp_UnderBarrel;
+            }
+
+            //CompAmmoUser
+            if (newProp_AmmoUser != null) {
                 if (compAmmo != null) {
-                    if (usingSecondary) {
-                        compUnderBarrel.mainGunMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
-                            desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo, compUnderBarrel.mainGunMagCount);
-                        if (compUnderBarrel.mainGunLoadedAmmo != null && compUnderBarrel.mainGunMagCount == 0
-                            && !AmmoSetContains(desiredAmmoProps, compUnderBarrel.mainGunLoadedAmmo)) {
-                            compUnderBarrel.mainGunLoadedAmmo = FirstAmmo(desiredAmmoProps);
-                        }
+                    var activeProp = usingUB ? newProp_UnderBarrel.propsUnderBarrel : newProp_AmmoUser;
+                    compAmmo.props = activeProp;
+                    // Clear only ammo that no longer fits. Initialize fills in the first type of the ammo set.
+                    // Rounds that could not be unloaded keep their type.
+                    if (compAmmo.CurMagCount == 0 && !CanUseAmmo(activeProp, compAmmo.CurrentAmmo)) {
+                        compAmmo.CurrentAmmo = null;
                     }
-                    else {
-                        // CE hides CurrentAmmo while its ammo system is disabled.
-                        var currentAmmo = StoredCurrentAmmo(compAmmo);
-                        var selectedAmmo = compAmmo.SelectedAmmo;
-                        compAmmo.CurMagCount = UnloadExcessRounds(compAmmo, currentPrimaryAmmoProps,
-                            desiredAmmoProps, currentAmmo, compAmmo.CurMagCount);
-                        compAmmo.Initialize(desiredAmmoProps);
-
-                        if (currentAmmo != null && compAmmo.CurMagCount == 0
-                            && !AmmoSetContains(desiredAmmoProps, currentAmmo)) {
-                            compAmmo.CurrentAmmo = FirstAmmo(desiredAmmoProps);
-                        }
-
-                        if (selectedAmmo != null && AmmoSetContains(desiredAmmoProps, selectedAmmo)) {
-                            compAmmo.SelectedAmmo = selectedAmmo;
-                        }
-                        else {
-                            compAmmo.SelectedAmmo = AmmoSetContains(desiredAmmoProps, StoredCurrentAmmo(compAmmo))
-                                ? StoredCurrentAmmo(compAmmo)
-                                : FirstAmmo(desiredAmmoProps);
-                        }
+                    if (!CanUseAmmo(activeProp, compAmmo.SelectedAmmo)) {
+                        compAmmo.SelectedAmmo = CanUseAmmo(activeProp, compAmmo.CurrentAmmo) ? null : activeProp.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
                     }
+                    compAmmo.Initialize(activeProp);
                 }
             }
 
-            var desiredFireModeProps = comp.GetCompProps_FireModes();
-            // A part can change the primary verb's burst count without changing the CE props.
-            if (desiredFireModeProps != null) {
-                if (compUnderBarrel != null) {
-                    compUnderBarrel._compPropsFireModes = desiredFireModeProps;
-                }
-                if (compFireModes != null && !usingSecondary) {
-                    compFireModes.Initialize(desiredFireModeProps);
+            //CompFireModes
+            if(newProp_FireModes != null) {
+                var compFMode = thing.TryGetComp<CompFireModes>();
+                if (compFMode != null) {
+                    compFMode.Initialize(usingUB ? newProp_UnderBarrel.propsFireModesUnderBarrel : newProp_FireModes);
                 }
             }
 
-            var baseBipodProps = thing.def.comps?.FirstOrDefault(x => x is CompProperties_BipodComp) as CompProperties_BipodComp;
-            var bipodExtension = comp.GetFirstModExtensionsFromParts<MW2PartsExtension_CEBipod>();
-            if (compBipod != null
-                && (bipodExtension != null || !ReferenceEquals(compBipod.props, baseBipodProps))) {
-                if (bipodExtension == null) {
-                    compBipod.props = baseBipodProps;
-                }
-                else {
-                    var category = bipodExtension.categoryDef ?? baseBipodProps?.catDef ?? MW2CE_DefOf.MW2CE_noBipod;
-                    if (category != null) {
-                        compBipod.props = new CompProperties_BipodComp {
-                            catDef = category,
-                            swayMult = category.swayMult,
-                            swayPenalty = category.swayPenalty,
-                            additionalrange = category.ad_Range,
-                            recoilMulton = category.recoil_mult_setup,
-                            recoilMultoff = category.recoil_mult_NOT_setup,
-                            ticksToSetUp = category.setuptime,
-                            warmupMult = category.warmup_mult_setup,
-                            warmupPenalty = category.warmup_mult_NOT_setup
-                        };
-                    }
-                }
-            }
+            //BipodComp
+            var compBipod = thing.TryGetComp<BipodComp>();
+            if (compBipod != null) {
+                //var bipodProp = compBipod.Props;
+                var bipodProp = new CompProperties_BipodComp();
+                bipodProp.catDef = GetBipodCatDef(comp);
+                bipodProp.swayMult = bipodProp.catDef.swayMult;
+                bipodProp.swayPenalty = bipodProp.catDef.swayPenalty;
+                bipodProp.additionalrange = bipodProp.catDef.ad_Range;
+                bipodProp.recoilMulton = bipodProp.catDef.recoil_mult_setup;
+                bipodProp.recoilMultoff = bipodProp.catDef.recoil_mult_NOT_setup;
+                bipodProp.ticksToSetUp = bipodProp.catDef.setuptime;
+                bipodProp.warmupMult = bipodProp.catDef.warmup_mult_setup;
+                bipodProp.warmupPenalty = bipodProp.catDef.warmup_mult_NOT_setup;
 
-            var shouldRefreshUnderBarrel = compUnderBarrel != null
-                && (underBarrelExtension != null
-                    || !ReferenceEquals(desiredUnderBarrelProps, baseUnderBarrelProps)
-                    || !ReferenceEquals(compUnderBarrel.props, baseUnderBarrelProps));
-            if (shouldRefreshUnderBarrel) {
-                compUnderBarrel.props = desiredUnderBarrelProps;
-            }
-
-            // MW2's new verbs include neither the bipod state nor the selected underbarrel weapon.
-            RefreshPrimaryVerbProps(thing);
-
-            if (compUnderBarrel != null) {
-                // The DefVerbProps prefix repopulates this from MW2's latest verb override.
-                // Do not switch barrels here: an active KSG secondary magazine must stay active.
-                compUnderBarrel._defVerbProps = null;
-
-                if (usingSecondary) {
-                    var secondaryProps = compUnderBarrel.Props;
-                    if (compAmmo != null && secondaryProps?.propsUnderBarrel != null) {
-                        compAmmo.props = secondaryProps.propsUnderBarrel;
-                    }
-                    if (compFireModes != null && secondaryProps?.propsFireModesUnderBarrel != null) {
-                        compFireModes.props = secondaryProps.propsFireModesUnderBarrel;
-                    }
-
-                    var primaryVerb = compUnderBarrel.CompEq?.PrimaryVerb;
-                    if (primaryVerb != null && secondaryProps?.verbPropsUnderBarrel != null) {
-                        AccessTools.Field(typeof(Verb), "cachedTicksBetweenBurstShots")?.SetValue(primaryVerb, null);
-                    }
-
-                    if (compFireModes != null) {
-                        compFireModes.InitAvailableFireModes();
-                    }
-                }
+                compBipod.props = bipodProp;
+                RefreshVerbProps(compBipod);
             }
         }
-
         /// <summary>
-        /// Returns the launcher's rounds to the inventory of the weapon's holder and selects the main gun,
-        /// as PostOpenGunsmith does. The main gun keeps its rounds. Without a holder, CE cannot unload and
-        /// the launcher's rounds stay in the weapon.
+        /// Sets the verb props from the parts, the bipod state and the selected underbarrel.
+        /// It always starts from a copy of the unmodified values, so the bipod multipliers do not stack.
         /// </summary>
-        private static void UnloadLauncher(CompUnderBarrel compUnderBarrel, CompAmmoUser compAmmo) {
-            AmmoDef mainGunSelectedAmmo = null;
-            if (!compUnderBarrel.usingUnderBarrel) {
-                if (compUnderBarrel.UnderBarrelMagCount == 0) {
-                    return;
-                }
-                mainGunSelectedAmmo = compAmmo.SelectedAmmo;
-                compUnderBarrel.SwitchToUB();
-            }
-            if (compAmmo.TryUnload(true)) {
-                // CE keeps the count while its ammo system is disabled.
-                compAmmo.CurMagCount = 0;
-            }
-            compUnderBarrel.SwithToB();
-            if (mainGunSelectedAmmo != null) {
-                compAmmo.SelectedAmmo = mainGunSelectedAmmo;
-            }
-        }
-
-        /// <summary>
-        /// CE applies the selected underbarrel weapon's settings while a save finishes loading. MW2
-        /// refreshes the parts later, so supply the attached part's settings before CE reads them.
-        /// </summary>
-        public static void RestoreUnderBarrelProps(CompUnderBarrel compUnderBarrel) {
-            var compMW = compUnderBarrel.parent.TryGetComp<CompModularWeapon>();
-            if (compMW == null || !compUnderBarrel.usingUnderBarrel) {
-                return;
-            }
-            // MW2's part lookup uses the mount list, which still describes the default parts here.
-            var props = compMW.AttachedParts?
-                .Select(part => part?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
-                .FirstOrDefault(x => x != null) ?? compUnderBarrel.Props;
-            if (props?.propsUnderBarrel != null) {
-                compUnderBarrel.props = props;
+        public static void RefreshVerbProps(BipodComp compBipod) {
+            var thing = compBipod.parent;
+            var compMW = thing.TryGetComp<CompModularWeapon>();
+            var verb = thing.TryGetComp<CompEquippable>()?.PrimaryVerb;
+            if (compMW == null || verb == null) {
                 return;
             }
 
-            // The part no longer exists, so return to the main weapon and its magazine.
-            compUnderBarrel.usingUnderBarrel = false;
-            var compAmmo = compUnderBarrel.CompAmmo;
-            if (compAmmo != null && compUnderBarrel.mainGunLoadedAmmo != null) {
-                compAmmo.CurrentAmmo = compUnderBarrel.mainGunLoadedAmmo;
-                compAmmo.SelectedAmmo = compUnderBarrel.mainGunLoadedAmmo;
-                compAmmo.CurMagCount = compUnderBarrel.mainGunMagCount;
-            }
-        }
-
-        /// <summary>
-        /// Rebuilds the primary verb's properties from MW2's current values, the bipod state and the
-        /// selected barrel. Every call starts from unmodified values and assigns a copy, so repeated
-        /// calls cannot stack multipliers or change shared properties.
-        /// </summary>
-        public static void RefreshPrimaryVerbProps(ThingWithComps weapon) {
-            var compMW = weapon?.TryGetComp<CompModularWeapon>();
-            var compBipod = weapon?.TryGetComp<BipodComp>();
-            var compUnderBarrel = weapon?.TryGetComp<CompUnderBarrel>();
-            if (compMW == null || (compBipod == null && compUnderBarrel == null)) {
-                return;
-            }
-            var verb = weapon.TryGetComp<CompEquippable>()?.PrimaryVerb;
-            if (verb == null) {
+            // The bipod does not affect the underbarrel.
+            var compUB = thing.TryGetComp<CompUnderBarrel>();
+            if (compUB != null && compUB.usingUnderBarrel && compUB.Props?.verbPropsUnderBarrel != null) {
+                verb.verbProps = compUB.Props.verbPropsUnderBarrel;
                 return;
             }
 
-            var underBarrelVerbProps = compUnderBarrel?.usingUnderBarrel == true
-                ? compUnderBarrel.Props?.verbPropsUnderBarrel
-                : null;
-            if (underBarrelVerbProps != null) {
-                verb.verbProps = underBarrelVerbProps.MemberwiseClone();
+            var verbProps = compMW.VerbPropertiesForOverride.OfType<VerbPropertiesCE>().FirstOrFallback(null)?.MemberwiseClone() as VerbPropertiesCE;
+            if (verbProps == null) {
                 return;
             }
-
-            var baseProps = compMW.VerbPropertiesForOverride.OfType<VerbPropertiesCE>().FirstOrDefault();
-            if (baseProps == null) {
-                return;
-            }
-            var result = (VerbPropertiesCE)baseProps.MemberwiseClone();
-            if (compBipod != null && Controller.settings.BipodMechanics) {
-                var bipodProps = compBipod.Props;
+            if (Controller.settings.BipodMechanics) {
+                var bipodProp = compBipod.Props;
                 if (compBipod.IsSetUpRn) {
-                    result.range += bipodProps.additionalrange;
-                    result.recoilAmount *= bipodProps.recoilMulton;
-                    result.warmupTime *= bipodProps.warmupMult;
+                    verbProps.range += bipodProp.additionalrange;
+                    verbProps.recoilAmount *= bipodProp.recoilMulton;
+                    verbProps.warmupTime *= bipodProp.warmupMult;
+                } else {
+                    verbProps.recoilAmount *= bipodProp.recoilMultoff;
+                    verbProps.warmupTime *= bipodProp.warmupPenalty;
                 }
-                else {
-                    result.recoilAmount *= bipodProps.recoilMultoff;
-                    result.warmupTime *= bipodProps.warmupPenalty;
+            }
+            verb.verbProps = verbProps;
+        }
+        /// <summary>
+        /// Returns the underbarrel's rounds to the holder's inventory and switches to the main gun.
+        /// Call it when the underbarrel is removed or replaced, while CompUnderBarrel still has the old settings.
+        /// Without a holder CE cannot unload, so the rounds stay in the weapon.
+        /// </summary>
+        static void UnloadUnderBarrel(CompUnderBarrel compUB) {
+            var compAmmo = compUB.CompAmmo;
+            if (compUB.usingUnderBarrel || compUB.UnderBarrelMagCount > 0) {
+                // The verb already has the new parts. Switching would replace its settings.
+                var verb = compUB.CompEq.PrimaryVerb;
+                var verbProps = verb.verbProps;
+                AmmoDef selectedAmmo = null;
+                if (!compUB.usingUnderBarrel) {
+                    selectedAmmo = compAmmo.SelectedAmmo;
+                    compUB.SwitchToUB();
                 }
+                if (compAmmo.TryUnload(true)) {
+                    // TryUnload keeps the count while CE's ammo system is off.
+                    compAmmo.CurMagCount = 0;
+                }
+                compUB.SwithToB();
+                if (selectedAmmo != null) {
+                    compAmmo.SelectedAmmo = selectedAmmo;
+                }
+                verb.verbProps = verbProps;
             }
-            verb.verbProps = result;
+            // Another underbarrel must not start with the ammo type of this one.
+            if (compUB.UnderBarrelMagCount == 0) {
+                compUB.UnderBarrelLoadedAmmo = null;
+            }
         }
-
         /// <summary>
-        /// CE's second "barrel" can fire through the main one: with oneAmmoHolder it is another fire
-        /// mode, and with SharedBarrelExtension it is a second magazine. The fitted parts must affect
-        /// it too. CE reads these settings again whenever the player switches, so give the weapon its
-        /// own copy with the parts applied. The copy always starts from the definition, which stays
-        /// unchanged. Other second barrels keep CE's settings.
+        /// Returns the main gun's rounds that do not fit the new settings to the holder's inventory.
+        /// The result is the number of rounds that stay loaded. Without a holder CE cannot unload, so all of them stay.
         /// </summary>
-        private static CompProperties_UnderBarrel ApplyPartsToSharedBarrel(
-            CompModularWeapon compMW, CompProperties_UnderBarrel baseProps) {
-            if (baseProps?.verbPropsUnderBarrel == null
-                || (!baseProps.oneAmmoHolder && !compMW.parent.def.HasModExtension<SharedBarrelExtension>())) {
-                return baseProps;
-            }
-            // The same effects, in the same order, as MW2's CalcVerbPropertiesForOverride.
-            var mounts = compMW.MountAdapters;
-            var offsets = compMW.AttachedParts
-                .Take(mounts.Count)
-                .Select((part, i) => (part != null ? part.effects : mounts[i].effectsWhenEmpty).verbPropsOffset)
-                .Where(offset => offset != null)
-                .OrderBy(offset => offset.priority)
-                .ToList();
-            if (offsets.Count == 0) {
-                return baseProps;
-            }
-
-            var verbProps = (VerbPropertiesCE)baseProps.verbPropsUnderBarrel.MemberwiseClone();
-            foreach (var offset in offsets) {
-                offset.AffectVerbProps(verbProps);
-            }
-            var result = (CompProperties_UnderBarrel)ShallowCopy.Invoke(baseProps, null);
-            result.verbPropsUnderBarrel = verbProps;
-            return result;
-        }
-
-        /// <summary>
-        /// Returns the main gun's rounds that its new settings cannot hold to the inventory of the weapon's
-        /// holder, and gives the number that stays loaded. Without a holder, CE cannot unload and all stay.
-        /// </summary>
-        private static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProps,
-            CompProperties_AmmoUser newProps, AmmoDef ammo, int count) {
-            var fitting = ammo == null || AmmoSetContains(newProps, ammo)
-                ? Math.Min(count, Math.Max(0, newProps.magazineSize))
-                : 0;
-            if (ammo == null || fitting == count) {
+        static int UnloadExcessRounds(CompAmmoUser compAmmo, CompProperties_AmmoUser oldProp, CompProperties_AmmoUser newProp, AmmoDef ammo, int count) {
+            var fitting = CanUseAmmo(newProp, ammo) ? Math.Min(count, newProp.magazineSize) : 0;
+            if (fitting == count || ammo == null) {
                 return fitting;
             }
 
-            // CE unloads the whole magazine of the selected side, so show it only the rounds to return.
-            var activeProps = compAmmo.props;
-            var activeAmmo = StoredCurrentAmmo(compAmmo);
+            // TryUnload empties the whole magazine, so give it only the excess rounds.
+            var activeProp = compAmmo.props;
+            var activeAmmo = compAmmo.CurrentAmmo;
             var activeCount = compAmmo.CurMagCount;
-            compAmmo.props = oldProps;
+            compAmmo.props = oldProp;
             compAmmo.CurrentAmmo = ammo;
             compAmmo.CurMagCount = count - fitting;
             var unloaded = compAmmo.TryUnload(true);
-            compAmmo.props = activeProps;
+            compAmmo.props = activeProp;
             compAmmo.CurrentAmmo = activeAmmo;
             compAmmo.CurMagCount = activeCount;
             return unloaded ? fitting : count;
         }
-
-        private static bool AmmoSetContains(CompProperties_AmmoUser props, AmmoDef ammo) {
-            return ammo != null
-                && props?.ammoSet?.ammoTypes?.Any(link => link.ammo == ammo) == true;
-        }
-
-        private static AmmoDef FirstAmmo(CompProperties_AmmoUser props) {
-            return props?.ammoSet?.ammoTypes?.FirstOrDefault()?.ammo;
+        // CurrentAmmo is null while CE's ammo system is off. That must not clear the stored ammo.
+        static bool CanUseAmmo(CompProperties_AmmoUser prop, AmmoDef ammo) {
+            return ammo == null || prop.ammoSet?.ammoTypes?.Any(t => t.ammo == ammo) == true;
         }
 
 
@@ -429,10 +288,42 @@ namespace MW2Patch_CombatExtended {
             return result;
         }
         public static CompProperties_UnderBarrel GetCompProps_UnderBarrel(this CompModularWeapon compMW) {
-            var result =
-                compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps ??
-                compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null);
-            return result as CompProperties_UnderBarrel;
+            var partProp = compMW.GetFirstModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps;
+            if (partProp != null) {
+                return partProp;
+            }
+            var baseProp = compMW.parent?.def?.comps?.FirstOrFallback(t => t.GetType() == typeof(CompProperties_UnderBarrel), null) as CompProperties_UnderBarrel;
+            return ApplyPartsToSharedBarrel(compMW, baseProp);
+        }
+        static readonly MethodInfo shallowCopy = AccessTools.Method(typeof(object), "MemberwiseClone");
+        /// <summary>
+        /// CE's underbarrel can fire through the main barrel: with oneAmmoHolder it is another fire mode,
+        /// and with SharedBarrelExtension it is a second magazine. The parts must affect it too.
+        /// The result is a copy, so the ThingDef stays unchanged. Other underbarrels keep their own settings.
+        /// </summary>
+        static CompProperties_UnderBarrel ApplyPartsToSharedBarrel(CompModularWeapon compMW, CompProperties_UnderBarrel baseProp) {
+            if (baseProp?.verbPropsUnderBarrel == null ||
+                !(baseProp.oneAmmoHolder || compMW.parent.def.HasModExtension<SharedBarrelExtension>())) {
+                return baseProp;
+            }
+            // The same effects in the same order as CompModularWeapon.CalcVerbPropertiesForOverride.
+            var mounts = compMW.MountAdapters;
+            var offsets = compMW.AttachedParts
+                .Take(mounts.Count)
+                .Select((part, i) => (part != null ? part.effects : mounts[i].effectsWhenEmpty).verbPropsOffset)
+                .Where(t => t != null)
+                .OrderBy(t => t.priority)
+                .ToList();
+            if (offsets.Count == 0) {
+                return baseProp;
+            }
+            var verbProps = (VerbPropertiesCE)baseProp.verbPropsUnderBarrel.MemberwiseClone();
+            foreach (var i in offsets) {
+                i.AffectVerbProps(verbProps);
+            }
+            var result = (CompProperties_UnderBarrel)shallowCopy.Invoke(baseProp, null);
+            result.verbPropsUnderBarrel = verbProps;
+            return result;
         }
         public static BipodCategoryDef GetBipodCatDef(this CompModularWeapon compMW) {
             var thing = compMW.parent;

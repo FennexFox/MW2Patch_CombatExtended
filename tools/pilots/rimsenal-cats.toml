@@ -5,9 +5,9 @@
 def = "Gun_FragcatRifle"
 texture = "Things/A16/FragcatRifle"
 type = "long"
-note = "The built-in grenade launcher occupies the underbarrel function and leaves no room for a bayonet."
+note = "The built-in grenade launcher occupies the underbarrel function."
 sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.07, 0.168] }
-muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.45, 0.081] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.45, 0.081] }
 side = { at = [0.2, 0.08] }
 
 [[weapon]]
@@ -15,9 +15,9 @@ def = "Gun_ThundercatRifle"
 texture = "Things/A16/ThundercatRifle"
 draw_size = 1.2
 type = "long"
-note = "The built-in EMP emitter occupies the underbarrel function and leaves no room for a bayonet."
+note = "The built-in EMP emitter occupies the underbarrel function."
 sight = { mount = "MountSight_Long", adapter = "Upward", at = [0.0, 0.108] }
-muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.42, 0.067] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.42, 0.067] }
 side = { at = [0.24, 0.066] }
 
 [[weapon]]
@@ -25,6 +25,6 @@ def = "Gun_ThumpercatCarbine"
 texture = "Things/A16/ThumpercatCarbine"
 draw_size = 0.98
 type = "long"
-note = "The sprite already shows a sight. The built-in launcher leaves no room for underbarrel parts or a bayonet."
-muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.335, -0.027] }
+note = "The sprite already shows a sight. The built-in launcher leaves no room for underbarrel parts."
+muzzle = { mount = "MountMuzzle_Assault", at = [0.335, -0.027] }
 side = { at = [0.19, -0.03] }

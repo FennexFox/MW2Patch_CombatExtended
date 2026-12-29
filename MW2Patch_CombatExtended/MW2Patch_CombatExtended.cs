@@ -31,18 +31,14 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(BipodComp), nameof(BipodComp.CompGetGizmosExtra)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_BipodCompGetGizmosExtra), null));
-            // CE rebuilds the primary verb from the weapon definition in these methods.
-            foreach (var name in BipodVerbMethods) {
-                harmony.Patch(
-                    AccessTools.Method(typeof(BipodComp), name),
-                    postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_RefreshPrimaryVerb), null));
+            MethodInfo[] Methods_BipodVerbProps = {
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.SetUpInvert)),
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.SetUpEnd)),
+                AccessTools.Method(typeof(BipodComp), nameof(BipodComp.Notify_Unequipped))
+            };
+            foreach (var i in Methods_BipodVerbProps) {
+                harmony.Patch(i, postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodVerbProps), null));
             }
-            harmony.Patch(
-                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.SwithToB)),
-                postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_RefreshPrimaryVerb), null));
-            harmony.Patch(
-                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.PostExposeData)),
-                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUBPostExposeData), null));
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_BipodDisplay), nameof(StatWorker_BipodDisplay.ShouldShowFor)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_BipodStatShouldShowFor), null));
@@ -50,14 +46,23 @@ namespace MW2Patch_CombatExtended {
                 AccessTools.PropertyGetter(typeof(CompUnderBarrel), nameof(CompUnderBarrel.DefVerbProps)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUB_DefVerbProps), null));
             harmony.Patch(
+                AccessTools.Method(typeof(CompUnderBarrel), nameof(CompUnderBarrel.PostExposeData)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CompUB_PostExposeData), null));
+            harmony.Patch(
                 AccessTools.Method(typeof(ThingWithComps), nameof(ThingWithComps.GetCompByDefType)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_GetCompByDefType), null));
+            harmony.Patch(
+                AccessTools.Method(typeof(CompAmmoUser), nameof(CompAmmoUser.TryStartReload)),
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_TryStartReload), null));
+            harmony.Patch(
+                AccessTools.Method(typeof(CompAmmoUser), nameof(CompAmmoUser.CompGetGizmosExtra)),
+                postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_AmmoUserGizmos), null));
             harmony.Patch(
                 AccessTools.Method(typeof(CompFireModes), nameof(CompFireModes.Initialize)),
                 postfix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Postfix_CompFireModeInit), null));
             harmony.Patch(
                 AccessTools.Method(typeof(CompFireModes), nameof(CompFireModes.InitAvailableFireModes)),
-                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_InitAvailableFireModes)));
+                prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_InitAvailableFireModes), null));
             harmony.Patch(
                 AccessTools.Method(typeof(PawnCapacityUtility), nameof(PawnCapacityUtility.CalculateNaturalPartsAverageEfficiency)),
                 prefix: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Prefix_CalculateNaturalPartsAverageEfficiency), null));
@@ -70,7 +75,16 @@ namespace MW2Patch_CombatExtended {
             harmony.Patch(
                 AccessTools.Method(typeof(StatWorker_Magazine), nameof(StatWorker_Magazine.GetExplanationUnfinalized)),
                 transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_MagazinetExplanation), null));
+
             foreach (var name in CaliberStatMethods) {
+                /*    from line 437-441
+                 * 
+                 *  static readonly string[] CaliberStatMethods = {
+                 *      nameof(StatWorker_Caliber.ShouldShowFor),
+                 *      nameof(StatWorker_Caliber.GetExplanationUnfinalized),
+                 *      nameof(StatWorker_Caliber.GetStatDrawEntryLabel)
+                 *  };
+                 */
                 harmony.Patch(
                     AccessTools.Method(typeof(StatWorker_Caliber), name),
                     transpiler: new HarmonyMethod(typeof(MW2Patch_CombatExtended), nameof(Transpiler_CaliberStat), null));
@@ -153,11 +167,11 @@ namespace MW2Patch_CombatExtended {
             if (CE_StatDefOf.BurstShotCount.parts == null) {
                 CE_StatDefOf.BurstShotCount.parts = new List<StatPart>();
             }
-            CE_StatDefOf.BurstShotCount.parts.Add(new StatPart_BurstShotCount { parentStat = CE_StatDefOf.BurstShotCount });
+            CE_StatDefOf.BurstShotCount.parts.Add(new StatPart_BurstShotCount_MW2CE { parentStat = CE_StatDefOf.BurstShotCount });
             if (CE_StatDefOf.ReloadTime.parts == null) {
                 CE_StatDefOf.ReloadTime.parts = new List<StatPart>();
             }
-            CE_StatDefOf.ReloadTime.parts.Add(new StatPart_ReloadTime { parentStat = CE_StatDefOf.ReloadTime });
+            CE_StatDefOf.ReloadTime.parts.Add(new StatPart_ReloadTime_MW2CE { parentStat = CE_StatDefOf.ReloadTime });
             MW2Mod.lessIsBetter.AddRange(new string[] {
                 CE_StatDefOf.Bulk.label.CapitalizeFirst(),
                 CE_StatDefOf.Recoil.label.CapitalizeFirst(),
@@ -217,22 +231,6 @@ namespace MW2Patch_CombatExtended {
         }
 #endif
 
-        static readonly string[] BipodVerbMethods = {
-            nameof(BipodComp.SetUpInvert),
-            nameof(BipodComp.SetUpEnd),
-            nameof(BipodComp.SetupFromLoad),
-            nameof(BipodComp.Notify_Unequipped)
-        };
-        static void Postfix_RefreshPrimaryVerb(ThingComp __instance) {
-            MW2CE_BreakpointActions.RefreshPrimaryVerbProps(__instance.parent);
-        }
-
-        static void Prefix_CompUBPostExposeData(CompUnderBarrel __instance) {
-            if (Scribe.mode == LoadSaveMode.PostLoadInit) {
-                MW2CE_BreakpointActions.RestoreUnderBarrelProps(__instance);
-            }
-        }
-
         static bool Prefix_BipodShouldSetUp(ref bool __result, BipodComp __instance) {
             if(__instance!=null && __instance.Props.catDef == MW2CE_DefOf.MW2CE_noBipod) {
                 __result = false;
@@ -246,6 +244,11 @@ namespace MW2Patch_CombatExtended {
                 return false;
             }
             return true;
+        }
+
+        // CE resets the verb props to those of the ThingDef in these methods, without the parts and the underbarrel.
+        static void Postfix_BipodVerbProps(BipodComp __instance) {
+            MW2CE_BreakpointActions.RefreshVerbProps(__instance);
         }
 
         static void Postfix_BipodStatShouldShowFor(StatRequest req, ref bool __result) {
@@ -275,12 +278,61 @@ namespace MW2Patch_CombatExtended {
             }
             return true;
         }
+        static void Prefix_CompUB_PostExposeData(CompUnderBarrel __instance) {
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && __instance.usingUnderBarrel) {
+                RestoreUnderBarrel(__instance);
+            }
+        }
+        /// <summary>
+        /// While a save loads, CE applies the selected underbarrel's settings before MW2 refreshes the parts.
+        /// The weapon still has the props from its def then, so set the attached part's props first.
+        /// </summary>
+        static void RestoreUnderBarrel(CompUnderBarrel compUB) {
+            var compMW = compUB.parent.TryGetComp<CompModularWeapon>();
+            if (compMW == null) {
+                return;
+            }
+            // The mounts still describe the default parts here, so GetFirstModExtensionsFromParts can not be used.
+            var partProp = compMW.AttachedParts?
+                .Select(t => t?.GetModExtension<MW2PartsExtension_CEUnderbarrel>()?.underBarrelProps)
+                .FirstOrFallback(t => t != null, null);
+            if (partProp != null) {
+                compUB.props = partProp;
+            }
+            if (compUB.Props?.propsUnderBarrel != null) {
+                return;
+            }
+
+            // The part no longer exists. Go back to the main gun and its magazine.
+            compUB.usingUnderBarrel = false;
+            var compAmmo = compUB.CompAmmo;
+            if (compAmmo != null && compUB.mainGunLoadedAmmo != null) {
+                compAmmo.CurrentAmmo = compUB.mainGunLoadedAmmo;
+                compAmmo.SelectedAmmo = compUB.mainGunLoadedAmmo;
+                compAmmo.CurMagCount = compUB.mainGunMagCount;
+            }
+        }
+        // A reload interrupts the gunsmith job. If the materials are already at the station, the job can not be resumed.
+        static bool Prefix_TryStartReload(CompAmmoUser __instance) {
+            return !IsCustomizingWeapon(__instance.Wielder);
+        }
+        static IEnumerable<Gizmo> Postfix_AmmoUserGizmos(IEnumerable<Gizmo> __result, CompAmmoUser __instance) {
+            var customizing = IsCustomizingWeapon(__instance.Wielder);
+            foreach (var gizmo in __result) {
+                if (customizing && gizmo is Command_Reload) {
+                    gizmo.Disable(__instance.Wielder.jobs.curDriver.GetReport().CapitalizeFirst());
+                }
+                yield return gizmo;
+            }
+        }
+        static bool IsCustomizingWeapon(Pawn pawn) {
+            return pawn?.jobs?.curDriver is JobDriver_ConsumeIngredientsForGunsmith;
+        }
         static void Postfix_CompFireModeInit(/*CompFireModes __instance, */ref Verb ___verbInt) {
             ___verbInt = null;
         }
-
         static void Prefix_InitAvailableFireModes(CompFireModes __instance) {
-            // CE clears fire modes but appends aim modes each time a modular verb is rebuilt.
+            // CE clears the fire modes here but not the aim modes, so they would be added again on every rebuild.
             if (__instance.parent.TryGetComp<CompModularWeapon>() != null) {
                 __instance.AvailableAimModes.Clear();
             }
@@ -501,23 +553,24 @@ namespace MW2Patch_CombatExtended {
         }
         public static float GetOverriddenShotSpread(float defaultValue, Verb_LaunchProjectileCE verb) {
             DebugLogMessage("[MW2CE] GetOverriddenShotSpread: defaultValue " + defaultValue);
-            var equipment = verb?.EquipmentSource;
-            var underBarrel = equipment?.TryGetComp<CompUnderBarrel>();
-            if (underBarrel == null || !underBarrel.usingUnderBarrel) {
+            var eq = verb?.EquipmentSource;
+            if (eq == null) {
                 return defaultValue;
             }
-
-            var modularWeapon = equipment.TryGetComp<CompModularWeapon>();
-            var extensions = modularWeapon?
+            var compUB = eq.TryGetComp<CompUnderBarrel>();
+            if (compUB == null || !compUB.usingUnderBarrel) {
+                return defaultValue;
+            }
+            var ext =
+                verb?.EquipmentSource?.TryGetComp<CompModularWeapon>()?
                 .GetAllModExtensionsFromParts<MW2PartsExtension_CEUnderbarrel>();
-            if (extensions == null) {
+            if (ext == null) {
                 return defaultValue;
             }
-
-            foreach (var extension in extensions) {
-                if (extension != null && extension.ShotSpreadOverride >= 0) {
-                    DebugLogMessage("[MW2CE] override in GetOverriddenShotSpread -> " + extension.ShotSpreadOverride);
-                    return extension.ShotSpreadOverride;
+            foreach(var i in ext) {
+                if (i.ShotSpreadOverride >= 0) {
+                    DebugLogMessage("[MW2CE] override in GetOverriddenShotSpread -> " + i.ShotSpreadOverride);
+                    return i.ShotSpreadOverride;
                 }
             }
             return defaultValue;

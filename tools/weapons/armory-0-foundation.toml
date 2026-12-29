@@ -6,17 +6,17 @@ folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/AK12"
 draw_size = 1.08
 type = "long"
-sight = { mount = "MountSight_Short", adapter = "Upward", at = [0.0, 0.135] }
+sight = { mount = "MountSight_Short", at = [-0.03, 0.132] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.075] }
 side = { at = [0.13, 0.07] }
-underbarrel = { mount = "MountUnderbarrel_AK", at = [0.12, 0.03] }
+underbarrel = { mount = "MountUnderbarrel_AKRail", at = [0.12, 0.03], scale = 1, layer = 1 }
 
 [[weapon]]
 def = "CE_Gun_AK74GL"
 folder = "CEArmory/Patches/Weapons"
 texture = "Things/Weapons/AK-74_GL"
 type = "long"
-note = "The CE GP-25 already occupies the underbarrel function and leaves no room for a bayonet."
-sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.05, 0.043] }
-muzzle = { mount = "MW2CE_MountMuzzle_AssaultNoBayonet", at = [0.455, 0.002] }
+note = "The launcher is CE's underbarrel, so there is no underbarrel slot."
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.05, 0.023] }
+muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.002] }
 side = { at = [0.17, -0.005] }

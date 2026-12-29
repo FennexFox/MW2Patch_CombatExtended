@@ -42,12 +42,8 @@
               </li>
               <li>
                 <mountDef>MountTacDevice_Side</mountDef>
-                <offset>(0.18,-0.023)</offset>
+                <offset>(0.165,0.052)</offset>
                 <scale>(0.75,0.75)</scale>
-                <adapterGraphic>
-                  <texPath>ModularParts/Adapters/Side</texPath>
-                  <graphicClass>Graphic_Single</graphicClass>
-                </adapterGraphic>
                 <layerOrder>2</layerOrder>
               </li>
             </partsMounts>

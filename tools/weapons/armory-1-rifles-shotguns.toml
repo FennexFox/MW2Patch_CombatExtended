@@ -7,7 +7,7 @@ texture = "Things/Weapons/AKS74U"
 draw_size = 1.11
 type = "long"
 note = "No underbarrel slot: the short handguard sits directly in front of the magazine."
-sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.035] }
+sight = { mount = "MountSight_Short", adapter = "Upward_Bridge", at = [-0.02, 0.023] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.365, 0.003] }
 side = { at = [0.2, 0.007] }
 
@@ -18,7 +18,7 @@ texture = "Things/Weapons/AVB-762"
 draw_size = 1.1
 type = "long"
 note = "The handguard has room for grips and a bipod, but not for a launcher made for AR-style rails."
-sight = { mount = "MountSight_Long", adapter = "Upward_Bridge", at = [-0.09, 0.04] }
+sight = { mount = "MountSight_Long", adapter = "Upward_Bridge", at = [-0.09, 0.028] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
 side = { at = [0.145, 0.0] }
 underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.15, -0.026] }
@@ -40,7 +40,7 @@ texture = "Things/Weapons/Tavor7"
 draw_size = 1.1
 type = "long"
 note = "No underbarrel slot: the hand guard and the front stop leave no room."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [0.03, 0.112] }
+sight = { mount = "MountSight_Long", at = [0.03, 0.098] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.395, 0.028] }
 side = { at = [0.19, 0.035] }
 
@@ -73,7 +73,7 @@ texture = "Things/Weapons/M1917"
 draw_size = 1.2
 type = "long"
 note = "The stock takes a clamp-on grip or bipod, but not a launcher."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.06, 0.024] }
+sight = { mount = "MountSight_BoltAction", at = [-0.09, -0.002] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
 side = { at = [0.18, -0.01] }
 underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.15, -0.03] }
@@ -85,7 +85,7 @@ texture = "Things/Weapons/M1Garand"
 draw_size = 1.2
 type = "long"
 note = "The stock takes a clamp-on grip or bipod, but not a launcher."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.05, 0.024] }
+sight = { mount = "MountSight_BoltAction", at = [-0.08, -0.002] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
 side = { at = [0.18, -0.01] }
 underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.17, -0.032] }
@@ -97,7 +97,7 @@ texture = "Things/Weapons/MosinNagant"
 draw_size = 1.3
 type = "long"
 note = "The stock takes a clamp-on grip or bipod, but not a launcher."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.12, 0.017] }
+sight = { mount = "MountSight_BoltAction", at = [-0.15, 0.003] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
 side = { at = [0.2, -0.008] }
 underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.17, -0.026] }
@@ -109,7 +109,7 @@ texture = "Things/Weapons/MosqueFAL"
 draw_size = 1.15
 type = "long"
 note = "The muzzle parts cover the drawn flash hider. The stock takes a clamp-on grip or bipod, but not a launcher."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.03, 0.024] }
+sight = { mount = "MountSight_BoltAction", at = [-0.06, -0.002] }
 muzzle = { mount = "MountMuzzle_Assault", at = [0.455, 0.0] }
 side = { at = [0.15, -0.01] }
 underbarrel = { mount = "MountUnderbarrel_Mid", adapter = "Downward", at = [0.14, -0.03] }
@@ -139,7 +139,7 @@ texture = "Things/Weapons/HenrySideGate"
 draw_size = 1.25
 type = "long"
 note = "The Mid mount leaves out the sniper scope, because the range is only 16. The magazine tube runs to the muzzle and leaves no room for a muzzle or underbarrel slot."
-sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.05, 0.018] }
+sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.05, 0.006] }
 side = { at = [0.13, -0.012] }
 
 [[weapon]]
@@ -149,7 +149,7 @@ texture = "Things/Weapons/Winchester1886"
 draw_size = 1.25
 type = "long"
 note = "The magazine tube runs to the muzzle and leaves no room for a muzzle or underbarrel slot."
-sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.05, 0.018] }
+sight = { mount = "MountSight_Long", adapter = "Upward", at = [-0.05, 0.006] }
 side = { at = [0.13, -0.01] }
 
 [[weapon]]
@@ -159,7 +159,7 @@ texture = "Things/Weapons/KS-23"
 draw_size = 1.2
 type = "long"
 note = "The MW2 shotgun muzzle parts are not made for 23mm, and the pump takes the underside."
-sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.06, 0.03] }
+sight = { mount = "MountSight_Mid", adapter = "Upward", at = [-0.06, 0.018] }
 side = { at = [0.34, 0.0] }
 
 [[weapon]]
@@ -169,5 +169,5 @@ texture = "Things/Weapons/SawedOff"
 draw_size = 0.95
 type = "handgun"
 note = "A single-bore muzzle part does not fit two barrels, and the fore-end takes the underside."
-sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [0.03, 0.085] }
+sight = { mount = "MountSight_Micro", adapter = "Upward_Short", at = [0.03, 0.077] }
 side = { at = [0.15, 0.025] }
